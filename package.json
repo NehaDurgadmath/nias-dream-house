@@ -1,0 +1,14 @@
+{
+  "name": "nias-dream-house",
+  "version": "6.0.0",
+  "description": "Nia's Dream House - a cosy 3D virtual life game that runs in the browser (three.js)",
+  "private": true,
+  "scripts": {
+    "build": "node build.mjs",
+    "debug": "DEBUG=1 node build.mjs"
+  },
+  "dependencies": {
+    "esbuild": "^0.28.2",
+    "three": "^0.187.0"
+  }
+}

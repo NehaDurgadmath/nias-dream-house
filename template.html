@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Nia's Dream House</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@500;600;700&display=swap" media="print" onload="this.media='all'">
+<style>
+:root{--pink:#ff8fb8;--pink2:#ffd3e3;--ink:#5a2d45;--glass:rgba(255,246,250,.78);--line:rgba(255,143,184,.45);--ok:#ff5c8f}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;overflow:hidden;background:#cfe8f7;font-family:'Baloo 2','Nunito','Segoe UI',system-ui,sans-serif;color:var(--ink);touch-action:none;user-select:none;-webkit-user-select:none}
+#c{position:fixed;inset:0;width:100%;height:100%;display:block;outline:none}
+.bar{display:flex;gap:6px;padding:6px;background:var(--glass);border:1.5px solid var(--line);border-radius:20px;backdrop-filter:blur(8px);-webkit-backdrop-filter:blur(8px);box-shadow:0 6px 20px rgba(255,120,170,.18)}
+.bar button{font:inherit;border:0;background:transparent;border-radius:14px;padding:5px 10px;color:var(--ink);cursor:pointer;display:flex;flex-direction:column;align-items:center;line-height:1.05;min-width:46px}
+.bar button span{font-size:19px}.bar button i{font-style:normal;font-size:10.5px;font-weight:600;opacity:.8}
+.bar button.on{background:linear-gradient(135deg,#ffb3cf,#ff8fb8);color:#fff;box-shadow:0 3px 10px rgba(255,92,143,.35)}
+.bar button:active{transform:scale(.95)}
+#top{position:fixed;left:0;right:0;top:0;padding:max(10px,env(safe-area-inset-top)) 12px 0;display:flex;gap:10px;align-items:flex-start;justify-content:space-between;pointer-events:none;z-index:5}
+#top>*{pointer-events:auto}
+.title{padding:7px 14px;background:var(--glass);border:1.5px solid var(--line);border-radius:18px;font-weight:700;font-size:16px;white-space:nowrap;backdrop-filter:blur(8px);box-shadow:0 6px 20px rgba(255,120,170,.18)}
+.title small{display:block;font-size:10.5px;font-weight:600;opacity:.65;margin-top:-2px}
+#right{display:flex;flex-direction:column;gap:8px;align-items:flex-end}
+#count{padding:5px 12px;background:#161a1f;color:#8dff52;border-radius:16px;font-weight:700;font-size:15px;border:1.5px solid #3a4a30;box-shadow:0 4px 12px rgba(0,0,0,.25)}
+#toast{position:fixed;left:50%;top:max(74px,calc(env(safe-area-inset-top) + 66px));transform:translate(-50%,-14px);background:var(--glass);border:1.5px solid var(--line);border-radius:18px;padding:9px 18px;font-weight:600;opacity:0;transition:.3s;pointer-events:none;max-width:86vw;text-align:center;z-index:6;backdrop-filter:blur(8px)}
+#toast.on{opacity:1;transform:translate(-50%,0)}
+#prompt{position:fixed;left:50%;bottom:max(22px,env(safe-area-inset-bottom));transform:translate(-50%,16px);display:flex;align-items:center;gap:10px;background:var(--glass);border:1.5px solid var(--line);border-radius:22px;padding:7px 8px 7px 18px;font-weight:700;opacity:0;pointer-events:none;transition:.2s;z-index:6;backdrop-filter:blur(8px);box-shadow:0 8px 24px rgba(255,100,160,.25);max-width:90vw}
+#prompt.on{opacity:1;transform:translate(-50%,0);pointer-events:auto}
+#act{font:inherit;font-weight:700;border:0;background:linear-gradient(135deg,#ff9ec5,#ff6b9d);color:#fff;border-radius:16px;min-width:44px;height:38px;cursor:pointer;box-shadow:0 3px 10px rgba(255,92,143,.4)}
+#joy{display:none;position:fixed;left:max(18px,env(safe-area-inset-left));bottom:max(22px,env(safe-area-inset-bottom));width:132px;height:132px;border-radius:50%;background:rgba(255,246,250,.35);border:2px solid rgba(255,255,255,.7);z-index:5;touch-action:none}
+#knob{position:absolute;left:50%;top:50%;width:58px;height:58px;border-radius:50%;background:rgba(255,143,184,.85);transform:translate(-50%,-50%);box-shadow:0 4px 12px rgba(255,92,143,.4)}
+body.touch #joy{display:block}
+body.touch #prompt{bottom:max(170px,calc(env(safe-area-inset-bottom) + 160px));left:auto;right:14px;transform:translate(0,16px)}
+body.touch #prompt.on{transform:none}
+body.touch .hint{display:none}
+#bubble{position:fixed;transform:translate(-50%,-100%);background:#fff;border:2px solid var(--pink);border-radius:16px;padding:6px 12px;font-weight:600;font-size:14px;opacity:0;transition:opacity .2s;pointer-events:none;z-index:6;white-space:nowrap;box-shadow:0 4px 14px rgba(255,100,160,.3)}
+#bubble.on{opacity:1}
+#panel{position:fixed;right:12px;top:50%;transform:translate(120%,-50%);width:min(360px,92vw);max-height:80vh;overflow:auto;background:var(--glass);border:1.5px solid var(--line);border-radius:24px;padding:14px;z-index:7;transition:.35s;backdrop-filter:blur(10px);box-shadow:0 10px 30px rgba(255,100,160,.3)}
+#panel.on{transform:translate(0,-50%)}
+#panel h3{margin:0 0 8px;font-size:18px}
+#tabs{display:flex;gap:6px;margin-bottom:10px}
+#tabs button{flex:1;font:inherit;font-size:13px;font-weight:700;border:0;border-radius:14px;padding:7px;background:rgba(255,255,255,.7);color:var(--ink);cursor:pointer}
+#tabs button.on{background:linear-gradient(135deg,#ffb3cf,#ff8fb8);color:#fff}
+#outfits{display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px}
+.card{font:inherit;border:2px solid transparent;background:rgba(255,255,255,.8);border-radius:16px;padding:8px 4px;cursor:pointer;display:flex;flex-direction:column;align-items:center;gap:5px;color:var(--ink)}
+.card em{font-style:normal;font-size:11px;font-weight:600;line-height:1.1;text-align:center}
+.card.on{border-color:var(--ok);background:#fff;box-shadow:0 3px 10px rgba(255,92,143,.3)}
+.sw{display:flex;width:46px;height:46px;border-radius:50%;overflow:hidden;border:2px solid #fff;box-shadow:0 2px 6px rgba(0,0,0,.15)}.sw b{flex:1}
+#hairBox{display:none}
+#accBox{display:none}#accBox h4{margin:10px 0 5px;font-size:12px;letter-spacing:.04em;text-transform:uppercase;opacity:.65}#accBox .row{display:flex;flex-wrap:wrap;gap:6px}#accBox .dots{display:flex;flex-wrap:wrap;gap:8px}#accBox .dot{width:28px;height:28px}
+#hairs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
+.chip2{font:inherit;font-weight:600;font-size:13px;border:2px solid transparent;border-radius:14px;padding:6px 11px;background:rgba(255,255,255,.8);color:var(--ink);cursor:pointer}
+.chip2.on{border-color:var(--ok);background:#fff}
+#hcols{display:flex;gap:10px}.dot{width:34px;height:34px;border-radius:50%;border:3px solid #fff;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.2)}.dot.on{outline:3px solid var(--ok)}
+#pclose{margin-top:12px;width:100%;font:inherit;font-weight:700;border:0;border-radius:14px;padding:9px;background:linear-gradient(135deg,#ff9ec5,#ff6b9d);color:#fff;cursor:pointer}
+#start{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 40%,rgba(255,226,238,.45),rgba(120,70,140,.38));transition:opacity .6s;padding:16px}
+#start.off{opacity:0;pointer-events:none}
+.sheet{text-align:center;background:rgba(255,248,252,.88);border:2px solid var(--line);border-radius:30px;padding:26px 28px 22px;max-width:480px;width:100%;box-shadow:0 18px 50px rgba(120,40,100,.3);backdrop-filter:blur(10px)}
+.sheet h1{margin:0;font-size:34px;line-height:1.05;color:#d6336c}.sheet h1 span{display:block;font-size:14px;color:var(--ink);opacity:.7;font-weight:600;margin-top:6px}
+.sheet p{margin:14px 0 6px;font-size:14.5px;line-height:1.35}
+.keys{display:grid;grid-template-columns:auto 1fr;gap:5px 12px;text-align:left;margin:14px auto 4px;font-size:13.5px;width:max-content;max-width:100%}
+.keys b{background:#fff;border:1.5px solid var(--line);border-radius:8px;padding:0 8px;font-size:12px;justify-self:start}
+#go{margin-top:16px;font:inherit;font-weight:700;font-size:19px;border:0;border-radius:22px;padding:11px 34px;background:linear-gradient(135deg,#ff9ec5,#ff5c8f);color:#fff;cursor:pointer;box-shadow:0 8px 22px rgba(255,92,143,.45)}
+#go:active{transform:scale(.96)}
+.foot{font-size:11.5px;opacity:.6;margin-top:10px}
+#fade{position:fixed;inset:0;background:#05030a;opacity:0;pointer-events:none;z-index:15;transition:opacity .65s}
+#fade.on{opacity:1;pointer-events:auto}
+#cap{position:fixed;left:50%;top:42%;transform:translate(-50%,-50%);z-index:16;color:#fff;font-weight:700;font-size:clamp(24px,5vw,44px);text-shadow:0 4px 24px rgba(0,0,0,.6);opacity:0;transition:opacity .8s;pointer-events:none;text-align:center;width:90vw}
+#cap.on{opacity:1}
+#bake{position:fixed;left:12px;top:12px;transform:translate(-14px,0);opacity:0;pointer-events:none;z-index:12;width:min(310px,88vw);background:var(--glass);border:1.5px solid var(--line);border-radius:24px;padding:14px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 10px 30px rgba(255,120,170,.25);transition:opacity .3s,transform .3s;max-height:86vh;overflow-y:auto}
+#bake.on{opacity:1;pointer-events:auto;transform:translate(0,0)}
+#bake .bk-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;color:#d6336c;font-size:15px}#bake .bk-h span{font-size:12px;font-weight:700;opacity:.75;white-space:nowrap}
+#bkP{height:7px;border-radius:6px;background:rgba(255,160,200,.25);margin:8px 0 10px;overflow:hidden}#bkP i{display:block;height:100%;width:0;background:linear-gradient(90deg,#ff9ec5,#ff5c8f);border-radius:6px;transition:width .4s}
+#bkTxt{font-weight:700;font-size:15.5px;line-height:1.3;color:var(--ink);margin-bottom:8px}
+#bkBtn button{display:block;width:100%;font:inherit;font-weight:800;font-size:15px;border:0;border-radius:15px;padding:10px 12px;margin:6px 0;background:rgba(255,255,255,.9);color:var(--ink);cursor:pointer;text-align:left;box-shadow:0 2px 8px rgba(255,120,170,.15)}
+#bkBtn button:hover,#bkBtn button:active{background:linear-gradient(135deg,#ffb3cf,#ff8fb8);color:#fff}
+#bkBtn button.go{background:linear-gradient(135deg,#ff8fb8,#ff5c8f);color:#fff;text-align:center;font-size:17px;padding:13px}
+#bkBtn button.sel{background:linear-gradient(135deg,#ffb3cf,#ff8fb8);color:#fff}#bkBtn button.off{opacity:.5}
+#bkBtn button.ghost{background:transparent;box-shadow:none;text-align:center;font-weight:600;font-size:13px;opacity:.7}
+#bkBtn button.rcp small{display:block;font-weight:500;font-size:11.5px;opacity:.75}#bkBtn button.rcp .big{font-size:20px;margin-right:4px}
+@media (max-width:700px){#bake{left:50%;top:auto;bottom:74px;transform:translate(-50%,10px);width:min(94vw,420px);max-height:48vh}#bake.on{transform:translate(-50%,0)}}
+#cmenu{max-height:84vh;overflow-y:auto;position:fixed;left:50%;top:50%;transform:translate(-50%,-46%) scale(.96);opacity:0;pointer-events:none;z-index:12;width:min(380px,92vw);background:var(--glass);border:1.5px solid var(--line);border-radius:26px;padding:16px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 14px 44px rgba(255,92,143,.28);transition:all .25s}
+#cmenu.on{opacity:1;pointer-events:auto;transform:translate(-50%,-50%) scale(1)}
+#cmenu h3{margin:0 0 10px;font-size:20px;text-align:center;color:#d6336c}
+#cmenu button{display:block;width:100%;font:inherit;font-weight:700;font-size:16px;border:0;border-radius:16px;padding:10px 12px;margin:7px 0;background:rgba(255,255,255,.85);color:var(--ink);cursor:pointer;text-align:left;box-shadow:0 2px 8px rgba(255,120,170,.15)}
+#cmenu button:hover,#cmenu button:active{background:linear-gradient(135deg,#ffb3cf,#ff8fb8);color:#fff}
+#cmenu button.x{background:transparent;box-shadow:none;text-align:center;opacity:.7;font-size:14px}
+#cmenu small{display:block;font-weight:500;font-size:11.5px;opacity:.7;margin-top:1px}
+#dmenu{max-height:84vh;overflow-y:auto;position:fixed;left:50%;top:50%;transform:translate(-50%,-46%) scale(.96);opacity:0;pointer-events:none;z-index:12;width:min(380px,92vw);background:var(--glass);border:1.5px solid var(--line);border-radius:26px;padding:16px;backdrop-filter:blur(10px);-webkit-backdrop-filter:blur(10px);box-shadow:0 14px 44px rgba(255,92,143,.28);transition:all .25s}
+#dmenu.on{opacity:1;pointer-events:auto;transform:translate(-50%,-50%) scale(1)}
+#dmenu h3{margin:0 0 10px;font-size:20px;text-align:center;color:#d6336c}
+#dmenu button{display:block;width:100%;font:inherit;font-weight:700;font-size:16px;border:0;border-radius:16px;padding:10px 12px;margin:7px 0;background:rgba(255,255,255,.85);color:var(--ink);cursor:pointer;text-align:left;box-shadow:0 2px 8px rgba(255,120,170,.15)}
+#dmenu button:hover,#dmenu button:active{background:linear-gradient(135deg,#ffb3cf,#ff8fb8);color:#fff}
+#dmenu button.x{background:transparent;box-shadow:none;text-align:center;opacity:.7;font-size:14px}
+#dmenu small{display:block;font-weight:500;font-size:11.5px;opacity:.7;margin-top:1px}
+#dmenu .row{margin:6px 0 2px;font-weight:800;font-size:13px;color:#d6336c}
+#dmenu .opts{display:flex;flex-wrap:wrap;gap:6px}
+#dmenu .opts button{display:inline-block;width:auto;flex:1 1 auto;margin:0;padding:8px 10px;font-size:14px;text-align:center}
+#dmenu .opts button.sel{background:linear-gradient(135deg,#ffb3cf,#ff8fb8);color:#fff}
+#dmenu #dgo{background:linear-gradient(135deg,#ff8fb8,#ff5c8f);color:#fff;text-align:center;margin-top:12px;font-size:17px}
+#dhud{display:none;position:fixed;left:50%;transform:translateX(-50%);bottom:max(18px,env(safe-area-inset-bottom));z-index:9;align-items:center;gap:8px;background:var(--glass);border:1.5px solid var(--line);border-radius:22px;padding:6px 8px 6px 16px;font-weight:800;backdrop-filter:blur(8px)}
+body.driving #dhud{display:flex}
+#dspeed{white-space:nowrap}
+body.touch #dhud{bottom:auto;top:max(66px,calc(env(safe-area-inset-top) + 60px))}
+#dhud button{font:inherit;font-size:20px;border:0;border-radius:14px;padding:6px 10px;background:rgba(255,255,255,.85);cursor:pointer}
+body.driving #prompt{bottom:max(78px,calc(env(safe-area-inset-bottom) + 70px))}
+body.touch.driving #joy{display:block}
+body.scene #joy{display:none}
+body.touch.driving.scene #joy{display:block}
+#endBtn{display:none;position:fixed;right:14px;bottom:max(24px,env(safe-area-inset-bottom));z-index:9;font:inherit;font-weight:700;border:0;border-radius:18px;padding:9px 16px;background:rgba(255,246,250,.85);color:var(--ink);border:1.5px solid var(--line);cursor:pointer;backdrop-filter:blur(8px)}
+body.scene #endBtn{display:block}
+body.scene #sky,body.scene #views{opacity:.0;pointer-events:none}
+@media (max-width:640px){#top{flex-direction:column;align-items:stretch}#right{flex-direction:row;justify-content:space-between;align-items:center}.title{font-size:14px;padding:5px 11px}.bar button{padding:4px 6px;min-width:40px}.bar button i{font-size:9.5px}#sky{overflow-x:auto}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<canvas id="c" tabindex="0"></canvas>
+<div id="top">
+  <div class="title">Nia's Dream House<small>v6 · 7 Dec 2026</small></div>
+  <div id="sky" class="bar"></div>
+  <div id="right">
+    <div id="views" class="bar"><button data-v="first"><span>👀</span><i>My eyes</i></button><button data-v="third"><span>🧍‍♀️</span><i>Me</i></button><button data-v="top"><span>🔭</span><i>Top</i></button><button id="snd"><span>🔊</span><i>Sound</i></button><button id="usBtn"><span>💕</span><i>Us</i></button><button id="fxBtn"><span>✨</span><i>Real</i></button></div>
+    <div id="count">⚡ 0</div>
+  </div>
+</div>
+<div id="toast"></div>
+<div id="fade"></div><div id="cap"></div>
+<button id="endBtn">End 💕</button>
+<div id="dmenu"><h3>Pick your ride 🚗💕</h3>
+  <div class="row">Ride</div><div class="opts"><button data-k="vehicle" data-v="porsche" class="sel">🏎️ Porsche</button><button data-k="vehicle" data-v="rolls">🖤 Rolls-Royce</button><button data-k="vehicle" data-v="scooty">🛵 Scooty</button><button data-k="vehicle" data-v="bike">🏍️ Bike</button><button data-k="vehicle" data-v="cycle">🚲 Cycle</button></div>
+  <div class="row">Who comes?</div><div class="opts"><button data-k="solo" data-v="with" class="sel">With him 💕</button><button data-k="solo" data-v="solo">Just me 🌸</button></div>
+  <div class="row">Who drives?</div><div class="opts"><button data-k="driver" data-v="her" class="sel">Me 💁‍♀️</button><button data-k="driver" data-v="him">Him 😎</button></div>
+  <div class="row">Radio</div><div class="opts"><button data-k="radio" data-v="0" class="sel">💗 Love</button><button data-k="radio" data-v="1">🎉 Pop</button><button data-k="radio" data-v="2">🌿 Chill</button><button data-k="radio" data-v="3">🕹️ Retro</button><button data-k="radio" data-v="4">🔇 Off</button></div>
+  <div class="row">Time of day</div><div class="opts"><button data-k="sky" data-v="day" class="sel">☀️ Day</button><button data-k="sky" data-v="sunset">🌇 Sunset</button><button data-k="sky" data-v="night">🌙 Night</button></div>
+  <button id="dgo">Start the engine 🔑</button><button class="x" id="dx">Not now</button></div>
+<div id="dhud"><span id="dspeed">0 km/h</span><button id="dRadio">📻</button><button id="dCam">🎥</button><button id="dHorn">📯</button></div>
+<div id="bake"><div class="bk-h"><b id="bkT"></b><span id="bkN"></span></div><div id="bkP"><i id="bkBar"></i></div><div id="bkTxt"></div><div id="bkBtn"></div></div>
+<div id="cmenu"><h3>Time with him 💕</h3>
+  <button data-a="kiss">💋 Kiss his cheek</button>
+  <button data-a="slow">💃 Slow dance<small>in the garden, under the sky</small></button>
+  <button data-a="party">🪩 Party dance<small>disco lights in the gaming room</small></button>
+  <button data-a="games">🎮 Play games together<small>a race on the big screen</small></button>
+  <button data-a="tv">📺 Watch TV together<small>cuddled up, holding hands</small></button>
+  <button data-a="lap">🪑 Sit on his lap<small>fairy-light bench, cuddles &amp; kisses</small></button>
+  <button data-a="bridal">👑 He carries you<small>bridal style, a little twirl</small></button>
+  <button data-a="piggy">🐷 Piggyback ride<small>hop on his back!</small></button>
+  <button data-a="bake">🎂 Bake together<small>cakes, cookies, shakes &amp; protein drinks</small></button>
+  <button data-a="dinner">🕯️ Candle-light dinner<small>he cooks spaghetti for you</small></button>
+  <button data-a="pray">🙏 Pray at the mandir<small>ghar ka mandir with Ganpati</small></button>
+  <button data-a="massage">💆 Massage<small>you give one, he gives one</small></button>
+  <button data-a="jump">🛏️ Jump on the bed<small>call him to join!</small></button>
+  <button data-a="family">🐶 Family time<small>dogs, kitty, birds & butterflies</small></button>
+  <button data-a="sleep">🌙 Sleep together<small>cuddles, goodnight… good morning</small></button>
+  <button data-a="shower">🚿 Shower &amp; face wash<small>shampoo, soap, face wash</small></button>
+  <button data-a="gym">💪 Gym workout<small>treadmill, weights, boxing, yoga</small></button>
+  <button data-a="drive">🚗 Drive around the city<small>you or he drives · music on or off</small></button>
+  <button data-a="close" class="x">Not now</button>
+</div>
+<div id="bubble"></div>
+<div id="prompt"><span id="plabel"></span><button id="act">E</button></div>
+<div id="joy"><div id="knob"></div></div>
+<div id="panel">
+  <h3>My wardrobe</h3>
+  <div id="tabs"><button data-t="outfit" class="on">Outfits</button><button data-t="hair">Hair</button><button data-t="jewel">Jewels</button><button data-t="shoes">Shoes</button><button data-t="bands">Bands</button></div>
+  <div id="outfits"></div>
+  <div id="hairBox"><div id="hairs"></div><div id="hcols"></div></div>
+  <div id="accBox"></div>
+  <button id="pclose">Done</button>
+</div>
+<div id="start"><div class="sheet">
+  <h1>Nia's Dream House<span>my little virtual life · v6</span></h1>
+  <p>Walk through the gate, pet the pups, grab a Monster, climb the tree house and watch the rain. Tap <b>💕 Us</b> (or talk to him) to dance, play games or sleep together — and keep an eye out for flowers 💐</p>
+  <p><b>New in v6:</b> walk out of the gate into your own <b>city</b> 🌆 with busy roads, people, luxury cars &amp; cycles · <b>shops</b> to walk into: café, cakes, cookies, jewellery, clothes, cinema, pub, hospital, police &amp; temple · a giant wheel 🎡 · <b>phone 📱</b> with camera, Instagram, chats, bank &amp; maps · the neighbours say hi 🍰 · your girl group makes plans 💖 · beach, waterfall &amp; blossom garden · work at your office laptop 💻 and earn (and spend!) 💸</p>
+  <div class="keys hint"><b>P</b><span>open your phone</span><b>W A S D</b><span>walk (Shift to run)</span><b>drag</b><span>look around</span><b>E / Space</b><span>do the thing</span><b>V</b><span>eyes / me / top view</span><b>1 – 5</b><span>day, sunrise, sunset, night, monsoon</span></div>
+  <p class="foot">On a phone: left stick to walk, drag the screen to look, pink button to interact.</p>
+  <button id="go">Enter ✨</button>
+</div></div>
+<script>/*SCRIPT*/</script>
+</body>
+</html>
