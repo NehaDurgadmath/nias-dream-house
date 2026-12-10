@@ -10,7 +10,7 @@ Made with [three.js](https://threejs.org). No server, no sign-in: it is one self
 **Easiest:** double-click `index.html` (opens in Chrome / Edge / Safari). That's it. Works offline.
 
 **Online link (GitHub Pages):** repo **Settings → Pages → Deploy from a branch → `main` / `(root)` → Save**.
-After a minute your game is at `https://<your-github-username>.github.io/nias-dream-house/`.
+After a minute your game is at `https://<your-github-nehadurgadmath>.github.io/nias-dream-house/`.
 
 ## 🎮 Controls
 
