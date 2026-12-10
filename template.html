@@ -51,7 +51,8 @@ body.touch .hint{display:none}
 #hairs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}
 .chip2{font:inherit;font-weight:600;font-size:13px;border:2px solid transparent;border-radius:14px;padding:6px 11px;background:rgba(255,255,255,.8);color:var(--ink);cursor:pointer}
 .chip2.on{border-color:var(--ok);background:#fff}
-#hcols{display:flex;gap:10px}.dot{width:34px;height:34px;border-radius:50%;border:3px solid #fff;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.2)}.dot.on{outline:3px solid var(--ok)}
+#tennisHud{position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:6;background:rgba(255,255,255,.92);border:1.5px solid var(--line);border-radius:18px;padding:6px 16px;text-align:center;font-size:14px;pointer-events:none}#tennisHud span{display:block;font-size:11.5px;opacity:.7}#tennisHud em{display:block;font-style:normal;font-weight:800;color:#d6336c;margin-top:2px}
+#hcols,#mhcols{display:flex;flex-wrap:wrap;gap:10px}#mhairs{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:10px}#moutfits{display:none;grid-template-columns:1fr 1fr 1fr;gap:8px}#mhairBox,#mshoeBox{display:none}#mshoeBox h4{margin:10px 0 5px;font-size:12px;letter-spacing:.04em;text-transform:uppercase;opacity:.65}#mshoeBox .row,#mshoeBox .dots{display:flex;flex-wrap:wrap;gap:8px}#who{display:flex;gap:6px;margin-bottom:8px}#who button{flex:1;font:inherit;font-size:14px;font-weight:800;border:2px solid transparent;border-radius:14px;padding:7px;background:rgba(255,255,255,.7);color:var(--ink);cursor:pointer}#who button.on{border-color:#ff8fb8;background:#fff}.dot{width:34px;height:34px;border-radius:50%;border:3px solid #fff;cursor:pointer;box-shadow:0 2px 6px rgba(0,0,0,.2)}.dot.on{outline:3px solid var(--ok)}
 #pclose{margin-top:12px;width:100%;font:inherit;font-weight:700;border:0;border-radius:14px;padding:9px;background:linear-gradient(135deg,#ff9ec5,#ff6b9d);color:#fff;cursor:pointer}
 #start{position:fixed;inset:0;z-index:20;display:flex;align-items:center;justify-content:center;background:radial-gradient(ellipse at 50% 40%,rgba(255,226,238,.45),rgba(120,70,140,.38));transition:opacity .6s;padding:16px}
 #start.off{opacity:0;pointer-events:none}
@@ -109,7 +110,7 @@ body.scene #joy{display:none}
 body.touch.driving.scene #joy{display:block}
 #endBtn{display:none;position:fixed;right:14px;bottom:max(24px,env(safe-area-inset-bottom));z-index:9;font:inherit;font-weight:700;border:0;border-radius:18px;padding:9px 16px;background:rgba(255,246,250,.85);color:var(--ink);border:1.5px solid var(--line);cursor:pointer;backdrop-filter:blur(8px)}
 body.scene #endBtn{display:block}
-body.scene #sky,body.scene #views{opacity:.0;pointer-events:none}
+body.scene #sky,body.noviews #views{opacity:.0;pointer-events:none}
 @media (max-width:640px){#top{flex-direction:column;align-items:stretch}#right{flex-direction:row;justify-content:space-between;align-items:center}.title{font-size:14px;padding:5px 11px}.bar button{padding:4px 6px;min-width:40px}.bar button i{font-size:9.5px}#sky{overflow-x:auto}}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 </style>
@@ -117,7 +118,7 @@ body.scene #sky,body.scene #views{opacity:.0;pointer-events:none}
 <body>
 <canvas id="c" tabindex="0"></canvas>
 <div id="top">
-  <div class="title">Nia's Dream House<small>v6 · 7 Dec 2026</small></div>
+  <div class="title">Nia's Dream House<small>v7 · 8 Dec 2026</small></div>
   <div id="sky" class="bar"></div>
   <div id="right">
     <div id="views" class="bar"><button data-v="first"><span>👀</span><i>My eyes</i></button><button data-v="third"><span>🧍‍♀️</span><i>Me</i></button><button data-v="top"><span>🔭</span><i>Top</i></button><button id="snd"><span>🔊</span><i>Sound</i></button><button id="usBtn"><span>💕</span><i>Us</i></button><button id="fxBtn"><span>✨</span><i>Real</i></button></div>
@@ -154,6 +155,8 @@ body.scene #sky,body.scene #views{opacity:.0;pointer-events:none}
   <button data-a="sleep">🌙 Sleep together<small>cuddles, goodnight… good morning</small></button>
   <button data-a="shower">🚿 Shower &amp; face wash<small>shampoo, soap, face wash</small></button>
   <button data-a="gym">💪 Gym workout<small>treadmill, weights, boxing, yoga</small></button>
+  <button data-a="tennis">🎾 Play tennis<small>real court behind the house · you vs him</small></button>
+  <button data-a="boards">🎲 Game night<small>XO, Connect 4, rock-paper-scissors, memory…</small></button>
   <button data-a="drive">🚗 Drive around the city<small>you or he drives · music on or off</small></button>
   <button data-a="close" class="x">Not now</button>
 </div>
@@ -161,17 +164,21 @@ body.scene #sky,body.scene #views{opacity:.0;pointer-events:none}
 <div id="prompt"><span id="plabel"></span><button id="act">E</button></div>
 <div id="joy"><div id="knob"></div></div>
 <div id="panel">
-  <h3>My wardrobe</h3>
+  <h3>Wardrobe</h3>
+  <div id="who"><button data-w="me" class="on">👧 Me</button><button data-w="him">👦 Him</button></div>
   <div id="tabs"><button data-t="outfit" class="on">Outfits</button><button data-t="hair">Hair</button><button data-t="jewel">Jewels</button><button data-t="shoes">Shoes</button><button data-t="bands">Bands</button></div>
   <div id="outfits"></div>
   <div id="hairBox"><div id="hairs"></div><div id="hcols"></div></div>
+  <div id="moutfits"></div>
+  <div id="mhairBox"><div id="mhairs"></div><div id="mhcols"></div></div>
+  <div id="mshoeBox"></div>
   <div id="accBox"></div>
   <button id="pclose">Done</button>
 </div>
 <div id="start"><div class="sheet">
-  <h1>Nia's Dream House<span>my little virtual life · v6</span></h1>
+  <h1>Nia's Dream House<span>my little virtual life · v7</span></h1>
   <p>Walk through the gate, pet the pups, grab a Monster, climb the tree house and watch the rain. Tap <b>💕 Us</b> (or talk to him) to dance, play games or sleep together — and keep an eye out for flowers 💐</p>
-  <p><b>New in v6:</b> walk out of the gate into your own <b>city</b> 🌆 with busy roads, people, luxury cars &amp; cycles · <b>shops</b> to walk into: café, cakes, cookies, jewellery, clothes, cinema, pub, hospital, police &amp; temple · a giant wheel 🎡 · <b>phone 📱</b> with camera, Instagram, chats, bank &amp; maps · the neighbours say hi 🍰 · your girl group makes plans 💖 · beach, waterfall &amp; blossom garden · work at your office laptop 💻 and earn (and spend!) 💸</p>
+  <p><b>New in v7:</b> no more getting stuck at the front door 🚪 · all-new <b>luscious hairstyles</b> &amp; colours for you <i>and</i> him · <b>dress him up</b> (hair, outfit, shoes) 👔 · people in cafés &amp; pubs · realistic, cosy home 🏡 · <b>HP, food buffs &amp; accidents</b> 🍽️🚑 (zebra crossings protect you!) · your <b>🎒 bag</b> (press I) · work pays automatically at your desk 💻 · a real <b>tennis court</b> behind the house 🎾 · <b>Game night</b> 🎲 XO, Connect 4, snakes &amp; ladders and more</p>
   <div class="keys hint"><b>P</b><span>open your phone</span><b>W A S D</b><span>walk (Shift to run)</span><b>drag</b><span>look around</span><b>E / Space</b><span>do the thing</span><b>V</b><span>eyes / me / top view</span><b>1 – 5</b><span>day, sunrise, sunset, night, monsoon</span></div>
   <p class="foot">On a phone: left stick to walk, drag the screen to look, pink button to interact.</p>
   <button id="go">Enter ✨</button>

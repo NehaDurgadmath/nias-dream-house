@@ -115,5 +115,5 @@ export function cityCollide(p, r) {
     const L = CITY.tb[a + ',' + b]; if (!L) continue;
     for (const t of L) { const dx = p.x - t[0], dz = p.z - t[1], d = Math.hypot(dx, dz), rr = r + 0.3; if (d < rr && d > 1e-4) { hit = true; p.x += dx / d * (rr - d); p.z += dz / d * (rr - d); } }
   }
-  p.x = Math.max(bounds.x0, Math.min(bounds.x1, p.x)); p.z = Math.max(bounds.z0, Math.min(bounds.z1, p.z)); return hit;
+  p.x = Math.max(bounds.x0, Math.min(bounds.x1, p.x)); p.z = Math.min(bounds.z1, p.z); return hit;
 }

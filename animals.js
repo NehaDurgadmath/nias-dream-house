@@ -1,4 +1,4 @@
-import { THREE, G, M, MT, B, RB, CY, SP, CAP, GRP, mk, TX, rng, damp, clamp, angDiff, resolve, addInteract, colRect } from './util.js';
+import { THREE, G, M, MT, B, RB, CY, SP, CAP, GRP, mk, TX, rng, damp, clamp, angDiff, resolve, addInteract, colRect, blockedAt, lineClear } from './util.js';
 import { LAY } from './world.js';
 
 const R = rng(2024);
@@ -85,11 +85,16 @@ export function buildKennels() {
 
 function pickDogTarget(o) {
   const A = LAY.dogArea, pl = G.player;
-  const r = R();
-  if (r < 0.25 && pl && Math.abs(pl.z - 40) < 25 && pl.z > 29) { o.tx = pl.x + rr(-3, 3); o.tz = pl.z + rr(-3, 3); }
-  else if (r < 0.5) { const other = dogs[(R() * dogs.length) | 0]; o.tx = other.x + rr(-1.5, 1.5); o.tz = other.z + rr(-1.5, 1.5); }
-  else { o.tx = rr(A.x0 + 1, A.x1 - 1); o.tz = rr(A.z0 + 1, A.z1 - 1); }
-  o.tx = clamp(o.tx, A.x0, A.x1); o.tz = clamp(o.tz, A.z0, A.z1);
+  for (let tries = 0; tries < 8; tries++) {
+    const r = R();
+    if (r < 0.25 && pl && Math.abs(pl.z - 40) < 25 && pl.z > 29) { o.tx = pl.x + rr(-3, 3); o.tz = pl.z + rr(-3, 3); }
+    else if (r < 0.5) { const other = dogs[(R() * dogs.length) | 0]; o.tx = other.x + rr(-1.5, 1.5); o.tz = other.z + rr(-1.5, 1.5); }
+    else { o.tx = rr(A.x0 + 1, A.x1 - 1); o.tz = rr(A.z0 + 1, A.z1 - 1); }
+    o.tx = clamp(o.tx, A.x0, A.x1); o.tz = clamp(o.tz, A.z0, A.z1);
+    // only walk to spots that are free AND reachable in a straight line (no wall / glass room / garage in between)
+    if (!blockedAt(o.tx, o.tz, 0.45) && lineClear(o.x, o.z, o.tx, o.tz, 0.4)) return;
+  }
+  o.tx = o.x; o.tz = o.z; o.t = Math.min(o.t, 0.4);
 }
 G.petDog = (o) => {
   if (o.sheltering) { burstHearts(o.x, 0.9, o.z, 6); G.sfx && G.sfx('bark'); G.toast(`${o.name} is cosy in the dog house 🏠💕`); return; }
@@ -128,6 +133,8 @@ export function updateDogs(dt, t) {
       if (d > 0.1) o.h += angDiff(o.h, Math.atan2(dx, dz)) * Math.min(1, dt * 7);
       o.x += Math.sin(o.h) * o.speed * dt; o.z += Math.cos(o.h) * o.speed * dt;
       if (o.t <= -6) { pickDogTarget(o); o.t = 0; }
+      o.wd = (o.wd || 0) + dt;
+      if (o.wd > 0.7) { if (o.speed > 1 && Math.hypot(o.x - (o.wx ?? o.x), o.z - (o.wz ?? o.z)) < 0.2) { pickDogTarget(o); o.t = 0; o.speed = 0.5; } o.wd = 0; o.wx = o.x; o.wz = o.z; }
     } else if (o.state === 'idle') {
       o.speed = damp(o.speed, 0, 6, dt); if (o.t <= 0) { o.state = 'wander'; pickDogTarget(o); o.t = 0; }
     } else if (o.state === 'jump') {

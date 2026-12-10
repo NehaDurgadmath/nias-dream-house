@@ -40,9 +40,9 @@ export function initShops() {
   const P = () => G.player; let cur = null, prevMenu = false;
   const refresh = () => { q('.sw').textContent = G.money.short(G.money.bal); };
   const close = () => { if (!cur) return; cur = null; el.classList.remove('on'); G.shopOpen = false; G.menuOpen = prevMenu; };
-  const eat = (it) => { sfx(it.e === '☕' || it.e === '🍵' || it.e === '🍹' || it.e === '🥤' ? 'gulp' : 'ding'); G.toast(it.e + ' ' + it.n + '… so good! 😋', 2600); const p = P(); burstHearts(p.x, 1.8, p.z, 3); };
+  const eat = (it) => { if (G.vitals) G.vitals.eat(it); else G.toast(it.e + ' ' + it.n + '… so good! 😋', 2600); const p = P(); burstHearts(p.x, 1.8, p.z, 3); };
   const gift = (it) => {
-    G.modal({ icon: it.e, title: 'Who is this for?', body: it.n + ' — ' + G.money.fmt(it.p), row: true, buttons: [...CONTACTS.map(([id, nm]) => ({ t: nm, fn: () => { if (!G.money.spend(it.p, it.n + ' (gift)')) return; G.toast('🎁 Sent to ' + nm + '!', 2400); sfx('chime'); G.phone && G.phone.gift(id, it); const p = P(); burstHearts(p.x, 1.8, p.z, 4); } })), { t: 'Keep it for me 💖', fn: () => { if (!G.money.spend(it.p, it.n)) return; S.bag.push(it.n); G.persist(); G.toast('Added to your bag 🛍️', 2200); sfx('ding'); } }, { t: 'Never mind', alt: true, fn: () => {} }] });
+    G.modal({ icon: it.e, title: 'Who is this for?', body: it.n + ' — ' + G.money.fmt(it.p), row: true, buttons: [...CONTACTS.map(([id, nm]) => ({ t: nm, fn: () => { if (!G.money.spend(it.p, it.n + ' (gift)')) return; G.toast('🎁 Sent to ' + nm + '!', 2400); sfx('chime'); G.phone && G.phone.gift(id, it); const p = P(); burstHearts(p.x, 1.8, p.z, 4); } })), { t: 'Keep it for me 💖', fn: () => { if (!G.money.spend(it.p, it.n)) return; G.inv.add(it); } }, { t: 'Never mind', alt: true, fn: () => {} }] });
   };
   const buy = (id, it) => {
     if (!G.money.can(it.p)) { G.toast('Not enough money for that 😅'); return; }
@@ -52,9 +52,9 @@ export function initShops() {
     if (it.t === 'hello') { G.toast('Officer Khan: “Always a pleasure, madam. Stay safe!” 👮', 3200); return; }
     if (!G.money.spend(it.p, it.n)) return;
     if (it.t === 'eat') eat(it);
-    else if (it.t === 'bag') { S.bag.push(it.n); G.persist(); G.toast('🛍️ ' + it.n + ' — in your bag!', 2600); sfx('ding'); }
+    else if (it.t === 'bag') { G.inv.add(it); }
     else if (it.t === 'movie') { close(); G.cine([{ ms: 1400, black: true, html: '<big>🎬</big>Moonlight Cinema' }, { ms: 3400, html: '<big>' + it.e + '</big>“' + it.n + '”<br><small>🍿 lights down… popcorn… </small>' }, { ms: 3200, html: '<big>🥹</big>' + it.x }, { ms: 600, black: false }]).then(() => { const p = P(); burstHearts(p.x, 1.8, p.z, 5); sfx('aww'); }); }
-    else if (it.t === 'health') { close(); G.cine([{ ms: 1200, black: true, html: '<big>🩺</big>City Hospital' }, { ms: 3000, html: '<big>💚</big>' + it.x }, { ms: 500, black: false }]); }
+    else if (it.t === 'health') { close(); G.vitals && G.vitals.setHp(100); G.cine([{ ms: 1200, black: true, html: '<big>🩺</big>City Hospital' }, { ms: 3000, html: '<big>💚</big>' + it.x }, { ms: 500, black: false }]); }
     else if (it.t === 'pray') { close(); sfx('bell'); G.cine([{ ms: 1000, black: true, html: '<big>🙏</big>' }, { ms: 3000, html: '<big>' + it.e + '</big>' + it.x }, { ms: 500, black: false }]).then(() => { G.toast('Blessings received 💛 +1 peace', 2400); }); }
     else if (it.t === 'donate') { G.toast('Thank you for the kindness, Nia 💛', 2800); sfx('chime'); }
     refresh();
@@ -98,14 +98,18 @@ export function initShops() {
     G.modal({ icon: '🎡', title: 'Giant Wheel', body: 'One lovely ride over the city — ' + G.money.fmt(40) + ' 🌆', buttons: [{ t: 'Ride! 🎡', fn: () => ride() }, { t: 'Not now', alt: true, fn: () => {} }] });
   };
   function ride() {
-    if (!G.money.spend(40, 'Giant wheel 🎡')) return; const W = G.wheel, girl = G.girl, pl = P(); const v = new THREE.Vector3(); let T = 0; const dur = 30, saved = { menu: G.menuOpen }; G.menuOpen = true; girl.root.visible = false; let shot = false;
-    W.speed = 0.2; sfx('whoosh'); G.toast('Hold on tight… up we go! 🎡', 3000);
+    if (!G.money.spend(40, 'Giant wheel 🎡')) return; const W = G.wheel, girl = G.girl, pl = P(); const v = new THREE.Vector3(); let T = 0; const dur = 30, saved = { menu: G.menuOpen }; G.menuOpen = true; let shot = false;
+    G.seats.wheelCab = { node: W.gond[0], off: { x: 0, y: -1.82, z: 0 }, y: 0.5, h: 0, exit: { x: W.x - 7, z: W.z + 7 }, label: 'Giant wheel', pose: 'sit' };
+    G.sit('wheelCab'); W.speed = 0.2; sfx('whoosh'); G.toast('Hold on tight… up we go! 🎡  (👀 My eyes · 🧍 Me · 🔭 Top)', 3600);
     G.camOverride = (c, dt) => {
-      T += dt; const pv = W.gond[0]; pv.getWorldPosition(v); const look = Math.sin(T * 0.35) * 0.9;
-      c.position.set(v.x, v.y - 0.75, v.z); c.lookAt(v.x + Math.sin(look) * 40, v.y - 6 - Math.sin(T * 0.4) * 2, v.z + Math.cos(look) * 40 * 1.0);
-      if (c.fov !== 75) { c.fov = 75; c.updateProjectionMatrix(); }
+      T += dt; const pv = W.gond[0]; pv.getWorldPosition(v); const look = Math.sin(T * 0.35) * 0.9; const seat = G.seats.wheelCab; if (seat) seat.h = look;
+      let fov = 75;
+      if (G.view === 'third') { const a = T * 0.22 + 0.6; c.position.set(v.x + Math.sin(a) * 6.5, v.y + 0.6, v.z + Math.cos(a) * 6.5); c.lookAt(v.x, v.y - 1.7, v.z); fov = 55; }
+      else if (G.view === 'top') { c.position.set(v.x + 3, v.y + 20, v.z + 9); c.lookAt(v.x, v.y - 1.5, v.z); fov = 55; }
+      else { c.position.set(v.x, v.y - 0.75, v.z); c.lookAt(v.x + Math.sin(look) * 40, v.y - 6 - Math.sin(T * 0.4) * 2, v.z + Math.cos(look) * 40); }
+      if (Math.abs(c.fov - fov) > 0.1) { c.fov = fov; c.updateProjectionMatrix(); }
       if (!shot && v.y > W.hub + W.R - 3) { shot = true; G.phone && G.phone.snap('Top of the Giant Wheel 🎡', true); G.toast('📸 What a view! Photo saved to your phone', 3200); sfx('shutter'); }
-      if (T > dur) { G.camOverride = null; W.speed = 0.06; girl.root.visible = true; G.menuOpen = saved.menu; pl.x = W.x - 7; pl.z = W.z + 7; c.fov = 65; c.updateProjectionMatrix(); G.toast('That was magical ✨', 2400); burstHearts(pl.x, 1.8, pl.z, 4); }
+      if (T > dur) { G.camOverride = null; W.speed = 0.06; G.standUp(); G.menuOpen = saved.menu; pl.x = W.x - 7; pl.z = W.z + 7; c.fov = 65; c.updateProjectionMatrix(); G.toast('That was magical ✨', 2400); burstHearts(pl.x, 1.8, pl.z, 4); }
     };
   }
 }

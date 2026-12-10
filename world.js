@@ -84,7 +84,7 @@ export function buildWorld() {
     }
     colBox(Math.min(x0, x1) - 0.5, Math.min(z0, z1) - 0.5, Math.max(x0, x1) + 0.5, Math.max(z0, z1) + 0.5);
   }
-  hedge(P.x0, P.z0, P.x1, P.z0);
+  hedge(P.x0, P.z0, 24.3, P.z0); hedge(27.7, P.z0, P.x1, P.z0);   // a gap in the back hedge = the tennis court gate
   hedge(P.x0, P.z0, P.x0, P.z1);
   hedge(P.x1, P.z0, P.x1, P.z1);
   // front wall with gate gap
@@ -319,13 +319,13 @@ export function buildWorld() {
     S.add(glowPoints(pts, '#ffd9a0', 0.27, 0.22));
     addLamp(x, 3.2, z + 1.2, '#ffd7a0', 20, 10, 'fairy');
     // little bench under the tree
-    const bg = GRP(x + 2.6, 0, z + 1.4, S); bg.rotation.y = -0.5;
+    const benchYaw = Math.atan2(-2.6, -1.4); // sitter faces the fairy-light tree
+    const bg = GRP(x + 2.6, 0, z + 1.4, S); bg.rotation.y = benchYaw;
     B(1.5, 0.08, 0.5, M('#e9c79f'), 0, 0.5, 0, bg, true); B(1.5, 0.5, 0.06, M('#e9c79f'), 0, 0.8, -0.22, bg, true);
     B(0.08, 0.5, 0.4, M('#fff'), -0.65, 0.25, 0, bg); B(0.08, 0.5, 0.4, M('#fff'), 0.65, 0.25, 0, bg);
-    colRect(x + 2.6, z + 1.4, 1.5, 0.7);
-    G.seats.bench = { x: x + 2.6 + Math.sin(-0.5) * 0.0, z: z + 1.4, y: 0.62, h: -0.5 + Math.PI, exit: { x: x + 3.4, z: z + 2.6 }, label: 'Sit on the bench', pose: 'sit' };
-    G.seats.bench.x = x + 2.6 - Math.sin(0.5) * 0.1; G.seats.bench.h = -0.5 + Math.PI;
-    addInteract({ x: x + 2.6, z: z + 2.4, r: 1.5, label: () => 'Sit under the fairy lights', act: () => G.sit('bench'), seat: true });
+    colRect(x + 2.6, z + 1.4, 1.3, 1.1);
+    G.seats.bench = { x: x + 2.6, z: z + 1.4, y: 0.62, h: benchYaw, exit: { x: x + 1.2, z: z + 0.7 }, label: 'Sit on the bench', pose: 'sit' };
+    addInteract({ x: x + 1.5, z: z + 0.8, r: 1.6, label: () => 'Sit under the fairy lights', act: () => G.sit('bench'), seat: true });
   }
 
   // ---------- the big tree + tree house ----------

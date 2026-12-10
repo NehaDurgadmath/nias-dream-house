@@ -6,10 +6,11 @@ import { buildGym } from './gym.js';
 import { buildGarage } from './garage.js';
 import { buildBake } from './bake.js';
 import { buildMandir } from './mandir.js';
-import { makePerson, OUTFITS, HAIRS, HAIR_COLORS, HIP } from './people.js';
+import { makePerson, OUTFITS, HAIRS, HAIRS_MALE, HAIR_COLORS, MOUTFITS, M_SHOES, M_SHOE_COLS, HIP } from './people.js';
+import { HAIR_COLOR_NAMES } from './hair.js';
 import { ACC_LISTS, METALS, GEMS, BAND_COLS, SHOE_COLS, BAG_COLS } from './acc.js';
 import { birds, buildDogs, buildKennels, updateDogs, dogs, buildCat, updateCat, cat, buildBirds, updateBirds, buildButterflies, updateButterflies, burstHearts } from './animals.js';
-import { buildBoyfriend, updateBoyfriend, bf } from './npc.js';
+import { buildBoyfriend, updateBoyfriend, bf, N as NAV, E as NAVE } from './npc.js';
 import { initAudio, audioUpdate, setSound, audioOn, sfx } from './sfx.js';
 import { TV_CH } from './screens.js';
 import { buildCouple, updateCouple } from './couple.js';
@@ -19,13 +20,17 @@ import { TR, initTraffic } from './traffic.js';
 import { initUI } from './ui.js';
 import { initEconomy } from './economy.js';
 import { initCrowd } from './crowd.js';
-import { buildMainStreet } from './places.js';
+import { buildMainStreet, PLACES } from './places.js';
 import { initShops } from './shops.js';
 import { initPhone } from './phone.js';
 import { initGPS } from './gps.js';
 import { initLife } from './life.js';
+import { initVitals } from './vitals.js';
+import { buildTennis } from './tennis.js';
+import { initGames } from './games.js';
 import { buildSocial, initBesties } from './social.js';
 import { buildNature } from './nature.js';
+import { initPatrons } from './patrons.js';
 
 const $ = (id) => document.getElementById(id);
 G.mobile = matchMedia('(pointer:coarse)').matches || Math.min(innerWidth, innerHeight) < 600;
@@ -45,16 +50,18 @@ addEventListener('resize', resize); resize();
 
 // ---------- save ----------
 const SAVE_KEY = 'neha_dream_house_v1';
-let save = { outfit: 0, hair: 1, hairColor: 0, monsters: 0, sky: 'day', flowers: 0, acc: null };
+let save = { outfit: 0, hair: 1, hairColor: 0, monsters: 0, sky: 'day', flowers: 0, acc: null, bf: null };
 try { const s = JSON.parse(localStorage.getItem(SAVE_KEY) || 'null'); if (s) save = { ...save, ...s }; } catch (e) {}
 const persist = () => { try { localStorage.setItem(SAVE_KEY, JSON.stringify(save)); } catch (e) {} };
+save.bf = Object.assign({ set: false, outfit: 0, hair: 0, hairColor: 4, shoe: 'auto', shoeCol: '' }, save.bf || {});
 G.save = save; G.persist = persist;
 initUI(); initEconomy();
 
 // ---------- build the world ----------
-buildSky(); buildWorld(); buildHouse(); buildMandir(); buildGym(); buildGarage(); buildBake();
-buildDogs(); buildKennels(); buildCat(); buildBirds(); buildButterflies(); buildBoyfriend();
+buildSky(); buildWorld(); G.real = true; buildHouse(); G.real = false; buildMandir(); buildGym(); buildGarage(); buildBake();
+buildTennis(); buildDogs(); buildKennels(); buildCat(); buildBirds(); buildButterflies(); buildBoyfriend();
 // ---------- Nia's town: city + main street + nature spots + neighbours ----------
+bf.p.setHair(save.bf.hair, HAIR_COLORS[save.bf.hairColor]); G.bfDress && G.bfDress({ top: '#7aa8e6', pants: '#3b4766', shoes: '#f4f4f4' });
 buildCity(); CITY.root.visible = true; buildMainStreet(); buildNature(); buildSocial();
 if (G.hills) G.hills.children.forEach((h) => { if (h.position.z > -60) h.visible = false; });
 G.roofsToUniform();
@@ -93,6 +100,7 @@ G.setSky(save.sky || 'day', true);
 function setView(v) {
   if (G.view === v) return; const was = G.view; G.view = v;
   if (v === 'top') { cam.prevYaw = cam.yaw; }
+  if (v === 'first') { cam.sc0 = cam.yaw; if (G.cs) cam.pitch1 = 0; }
   if (was === 'top' && cam.prevYaw !== undefined) cam.yaw = cam.prevYaw;
   document.querySelectorAll('#views button[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === v));
   sfx('pop');
@@ -209,6 +217,19 @@ function buildPanel() {
   });
   HAIRS.forEach((n, i) => { const b = document.createElement('button'); b.className = 'chip2'; b.dataset.i = i; b.textContent = n; b.onclick = () => { girl.setHair(i); save.hair = i; persist(); sfx('pop'); mark(); }; hs.appendChild(b); });
   HAIR_COLORS.forEach((c, i) => { const b = document.createElement('button'); b.className = 'dot'; b.dataset.i = i; b.style.background = c; b.onclick = () => { girl.setHair(girl.hairStyle, c); save.hairColor = i; persist(); sfx('pop'); mark(); }; cs.appendChild(b); });
+  G.addOutfitCard = (o, i) => { const b = document.createElement('button'); b.className = 'card'; b.dataset.i = i; const c2 = o.skirt ? o.skirt.c : (o.legs?.up || '#f1c4a0'); b.innerHTML = `<span class="sw"><b style="background:${o.top}"></b><b style="background:${c2}"></b></span><em>⭐ ${o.name}</em>`; b.onclick = () => { girl.applyOutfit(i); save.outfit = i; persist(); sfx('pop'); mark(); }; out.appendChild(b); };
+  // ---- his wardrobe ----
+  const mo = $('moutfits'), mhs = $('mhairs'), mcs = $('mhcols'), msb = $('mshoeBox'), BFV = save.bf;
+  const dressHim = () => { BFV.set = true; G.bfDress({ top: '#7aa8e6', pants: '#3b4766', shoes: '#f4f4f4' }); persist(); };
+  { const b = document.createElement('button'); b.className = 'card'; b.dataset.i = -1; b.innerHTML = '<span class="sw"><b style="background:#ffd1e3"></b><b style="background:#cfe6ff"></b></span><em>Match the activity</em>'; b.onclick = () => { BFV.set = false; G.bfDress({ top: '#7aa8e6', pants: '#3b4766', shoes: '#f4f4f4' }); persist(); sfx('pop'); mark(); }; mo.appendChild(b); }
+  MOUTFITS.forEach((o, i) => { const b = document.createElement('button'); b.className = 'card'; b.dataset.i = i; b.innerHTML = `<span class="sw"><b style="background:${o.top}"></b><b style="background:${o.pants}"></b></span><em>${o.name}</em>`; b.onclick = () => { BFV.outfit = i; dressHim(); sfx('pop'); mark(); }; mo.appendChild(b); });
+  HAIRS_MALE.forEach((n, i) => { const b = document.createElement('button'); b.className = 'chip2'; b.dataset.i = i; b.textContent = n; b.onclick = () => { bf.p.setHair(i, HAIR_COLORS[BFV.hairColor]); BFV.hair = i; persist(); sfx('pop'); mark(); }; mhs.appendChild(b); });
+  HAIR_COLORS.forEach((c, i) => { const b = document.createElement('button'); b.className = 'dot'; b.dataset.i = i; b.title = HAIR_COLOR_NAMES[i]; b.style.background = c; b.onclick = () => { bf.p.setHair(BFV.hair, c); BFV.hairColor = i; persist(); sfx('pop'); mark(); }; mcs.appendChild(b); });
+  { const h = document.createElement('h4'); h.textContent = 'Shoes'; msb.appendChild(h); const r = document.createElement('div'); r.className = 'row'; r.id = 'mshoeRow';
+    M_SHOES.forEach(([v, n]) => { const b = document.createElement('button'); b.className = 'chip2'; b.dataset.v = v; b.textContent = n; b.onclick = () => { BFV.shoe = v; dressHim(); sfx('pop'); mark(); }; r.appendChild(b); }); msb.appendChild(r);
+    const h2 = document.createElement('h4'); h2.textContent = 'Shoe colour'; msb.appendChild(h2); const r2 = document.createElement('div'); r2.className = 'dots'; r2.id = 'mshoeCols';
+    const bn = document.createElement('button'); bn.className = 'chip2'; bn.dataset.v = ''; bn.textContent = 'Outfit'; bn.onclick = () => { BFV.shoeCol = ''; dressHim(); sfx('pop'); mark(); }; r2.appendChild(bn);
+    M_SHOE_COLS.forEach((c) => { const b = document.createElement('button'); b.className = 'dot'; b.dataset.v = c; b.style.background = c; b.onclick = () => { BFV.shoeCol = c; dressHim(); sfx('pop'); mark(); }; r2.appendChild(b); }); msb.appendChild(r2); }
   // accessories (jewellery / shoes / bands / bag)
   const ab = $('accBox'); const AC = girl.acc;
   const hex = (c) => c;
@@ -231,15 +252,30 @@ function buildPanel() {
     hs.querySelectorAll('.chip2').forEach(b => b.classList.toggle('on', +b.dataset.i === girl.hairStyle));
     cs.querySelectorAll('.dot').forEach(b => b.classList.toggle('on', +b.dataset.i === save.hairColor));
     markAcc();
+    mo.querySelectorAll('.card').forEach(b => b.classList.toggle('on', BFV.set ? +b.dataset.i === BFV.outfit : +b.dataset.i === -1));
+    mhs.querySelectorAll('.chip2').forEach(b => b.classList.toggle('on', +b.dataset.i === BFV.hair));
+    mcs.querySelectorAll('.dot').forEach(b => b.classList.toggle('on', +b.dataset.i === BFV.hairColor));
+    $('mshoeRow').querySelectorAll('.chip2').forEach(b => b.classList.toggle('on', b.dataset.v === BFV.shoe));
+    $('mshoeCols').querySelectorAll('[data-v]').forEach(b => b.classList.toggle('on', b.dataset.v === (BFV.shoeCol || '')));
   }
   G.markPanel = mark; mark();
   $('pclose').onclick = closePanel;
   document.querySelectorAll('#tabs button').forEach(b => b.onclick = () => showTab(b.dataset.t));
+  document.querySelectorAll('#who button').forEach(b => b.onclick = () => { who = b.dataset.w; sfx('pop'); showTab(who === 'him' && ['jewel', 'bands'].includes(curTab) ? 'outfit' : curTab); });
 }
-function showTab(t) { document.querySelectorAll('#tabs button').forEach(b => b.classList.toggle('on', b.dataset.t === t)); $('outfits').style.display = t === 'outfit' ? 'grid' : 'none'; $('hairBox').style.display = t === 'hair' ? 'block' : 'none'; const acc = ['jewel', 'shoes', 'bands'].includes(t); $('accBox').style.display = acc ? 'block' : 'none'; if (acc) $('accBox').querySelectorAll('[data-tab]').forEach(e => e.style.display = e.dataset.tab === t ? '' : 'none'); }
+let who = 'me', curTab = 'outfit';
+function showTab(t) {
+  curTab = t; const him = who === 'him';
+  document.querySelectorAll('#who button').forEach(b => b.classList.toggle('on', b.dataset.w === who));
+  document.querySelectorAll('#tabs button').forEach(b => { b.classList.toggle('on', b.dataset.t === t); b.style.display = him && (b.dataset.t === 'jewel' || b.dataset.t === 'bands') ? 'none' : ''; });
+  $('outfits').style.display = !him && t === 'outfit' ? 'grid' : 'none'; $('hairBox').style.display = !him && t === 'hair' ? 'block' : 'none';
+  $('moutfits').style.display = him && t === 'outfit' ? 'grid' : 'none'; $('mhairBox').style.display = him && t === 'hair' ? 'block' : 'none'; $('mshoeBox').style.display = him && t === 'shoes' ? 'block' : 'none';
+  const acc = !him && ['jewel', 'shoes', 'bands'].includes(t); $('accBox').style.display = acc ? 'block' : 'none'; if (acc) $('accBox').querySelectorAll('[data-tab]').forEach(e => e.style.display = e.dataset.tab === t ? '' : 'none');
+  $('panel').querySelector('h3').textContent = him ? 'His wardrobe' : 'My wardrobe';
+}
 let panelOpen = false, prevView = 'third';
 G.openWardrobe = (tab = 'outfit') => {
-  if (panelOpen || seq) return; panelOpen = true; $('panel').classList.add('on'); showTab(tab); G.markPanel(); prevView = G.view; setView('third'); cam.prevDist = cam.dist; cam.dist = 2.7; cam.yaw = P.h + Math.PI; cam.pitch = 0.08; cam.mirror = true; sfx('whoosh');
+  if (panelOpen || seq) return; panelOpen = true; who = 'me'; $('panel').classList.add('on'); showTab(tab); G.markPanel(); prevView = G.view; setView('third'); cam.prevDist = cam.dist; cam.dist = 2.7; cam.yaw = P.h + Math.PI; cam.pitch = 0.08; cam.mirror = true; sfx('whoosh');
 };
 function closePanel() { G.onOutfitDone && G.onOutfitDone(); panelOpen = false; $('panel').classList.remove('on'); cam.dist = cam.prevDist || 4.4; cam.mirror = false; cam.pitch = 0.3; setView(prevView); }
 buildPanel();
@@ -339,7 +375,7 @@ function updatePlayer(dt, t) {
         const yaw = G.view === 'top' ? Math.PI : cam.yaw;
         const fx = Math.sin(yaw), fz = Math.cos(yaw), rx = -Math.cos(yaw), rz = Math.sin(yaw);
         let dx = fx * iy + rx * ix, dz = fz * iy + rz * ix; const dm = Math.hypot(dx, dz) || 1; dx /= dm; dz /= dm;
-        sp = (run ? 4.3 : 2.4) * (joy.on ? Math.max(0.35, mag) : 1) * (seq ? 0.0 : 1);
+        sp = (run ? 4.3 : 2.4) * (joy.on ? Math.max(0.35, mag) : 1) * (seq ? 0.0 : 1) * (G.speedMul || 1);
         if (seq) { sp = 0; }
         P.speed = damp(P.speed, sp, 10, dt);
         const nx = P.x + dx * P.speed * dt, nz = P.z + dz * P.speed * dt;
@@ -367,9 +403,39 @@ function updatePlayer(dt, t) {
   girl.root.visible = G.view !== 'first';
 }
 
+
+// ---- "My eyes" and "Top" views also work inside the couple scenes (dance, cooking, TV, bed, games…) ----
+const tv2 = new THREE.Vector3();
+function sceneAlt(dt) {
+  const cs = G.cs, k = cs.kind; if (k === 'drive' || k === 'bake') return false;
+  const together = bf.state === 'ext' && bf.p;
+  let fov = 60;
+  if (G.view === 'first') {
+    girl.head.getWorldPosition(hv); let yaw, pitch = 0;
+    if (together && bf.p.head) { bf.p.head.getWorldPosition(tv2); const dx = tv2.x - hv.x, dz = tv2.z - hv.z, dd = Math.hypot(dx, dz); if (dd > 0.25 && dd < 6) { yaw = Math.atan2(dx, dz); pitch = Math.atan2(tv2.y - hv.y, dd); } }
+    if (yaw === undefined) yaw = girl.root.rotation.y;
+    yaw += cam.yaw - (cam.sc0 === undefined ? cam.yaw : cam.sc0); pitch = clamp(pitch + cam.pitch1, -1.2, 1.2);
+    camera.position.set(hv.x + Math.sin(yaw) * 0.1, hv.y + 0.02, hv.z + Math.cos(yaw) * 0.1);
+    camera.lookAt(camera.position.x + Math.sin(yaw) * Math.cos(pitch), camera.position.y + Math.sin(pitch), camera.position.z + Math.cos(yaw) * Math.cos(pitch));
+    girl.root.visible = false; fov = 75;
+  } else {
+    const fx = together ? (P.x + bf.x) / 2 : P.x, fz = together ? (P.z + bf.z) / 2 : P.z;
+    cam.pos.x = damp(cam.pos.x, fx, 5, dt); cam.pos.y = damp(cam.pos.y, P.y + cam.topH, 5, dt); cam.pos.z = damp(cam.pos.z, fz + cam.topH * 0.28, 5, dt);
+    camera.position.copy(cam.pos); camera.lookAt(fx, P.y + 0.5, fz); fov = 55;
+  }
+  if (Math.abs(camera.fov - fov) > 0.1) { camera.fov = damp(camera.fov, fov, 8, dt); camera.updateProjectionMatrix(); }
+  return true;
+}
+
 function updateCamera(dt, t) {
+  { const want = panelOpen && who === 'him' && !G.cs; if (G.bfDressUp && !want) bf.t = 0.4; G.bfDressUp = want; }
+  if (G.bfDressUp && !G.debugCam && !G.camOverride) {
+    let dx = P.x - bf.x, dz = P.z - bf.z; const dl = Math.hypot(dx, dz) || 1; dx /= dl; dz /= dl; const ty = bf.y + 0.95, ca = Math.cos(0.55), sa = Math.sin(0.55), ex = dx * ca - dz * sa, ez = dx * sa + dz * ca;
+    let dist = 3.0; for (let s2 = 0.3; s2 <= dist; s2 += 0.15) if (camBlocked(bf.x + ex * s2, ty + 0.5, bf.z + ez * s2)) { dist = Math.max(1.0, s2 - 0.2); break; }
+    const px = bf.x + ex * dist, pz = bf.z + ez * dist; camera.position.set(px, ty + 0.45, pz); { const rx = -ez, rz = ex, k = innerWidth > 700 ? 0.7 : 0.4; camera.lookAt(bf.x - rx * k, ty, bf.z - rz * k); } camera.fov = 45; camera.updateProjectionMatrix(); G.bfDressFace = Math.atan2(px - bf.x, pz - bf.z); girl.root.visible = true; return;
+  }
   if (G.camOverride) { G.camOverride(camera, dt, t); return; }
-  if (G.cs && G.cs.cam && !G.debugCam) { G.cs.cam(camera, dt, t); return; }
+  if (G.cs && G.cs.cam && !G.debugCam) { if (!(G.view !== 'third' && sceneAlt(dt))) G.cs.cam(camera, dt, t); return; }
   if (G.debugCam) { camera.position.set(...G.debugCam.pos); camera.lookAt(...G.debugCam.look); camera.fov = G.debugCam.fov || 40; camera.updateProjectionMatrix(); return; }
   const headY = P.y + 1.5 - girl.sit * 0.4;
   if (!G.started) {
@@ -478,11 +544,11 @@ requestAnimationFrame(frame);
 
 // debug hooks (also handy for testing)
 window.__g = { G, P, cam, girl, bf, cat, dogs, setView, standUp, THREE };
-window.__g.birds = birds;
+window.__g.birds = birds; window.__g.NAV = NAV; window.__g.PLACES = PLACES; window.__g.NAVE = NAVE; window.__g.updBF = updateBoyfriend; window.__g.updDogs = updateDogs; window.__g.resolve = resolve;
 window.__tp = (x, z, yaw = null, view = 'third') => { P.lvl = 0; G.sitting = null; G.started = true; $('start').classList.add('off'); P.x = x; P.z = z; P.y = G.groundY(x, z); if (yaw !== null) { cam.yaw = yaw; P.h = yaw; } setView(view); };
 $('count').textContent = '⚡ ' + save.monsters;
 buildCouple();
-initTraffic(); initCrowd(); initShops(); initGPS(); initPhone(); initLife(); initBesties();
+initTraffic(); initCrowd(); initShops(); initGPS(); initPhone(); initVitals(); initGames(); initLife(); initBesties(); initPatrons();
 
 // ---------- realism: sky reflections + ambient occlusion + bloom (desktop), auto-falls-back if the machine is slow ----------
 let fxLast = 0, fxSum = 0, fxCnt = 0;

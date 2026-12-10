@@ -1,11 +1,12 @@
 import { THREE, G, M, B, RB, CY, SP, GRP, mk, clamp, lerp, damp, angDiff, resolve, rng, lampMat, TX, addInteract } from './util.js';
-import { HIP, OUTFITS } from './people.js';
+import { HIP, OUTFITS, MOUTFITS } from './people.js';
 import { bf, navPath, nearestNode } from './npc.js';
 import { burstHearts } from './animals.js';
 import { musicStart, musicStop, sfx } from './sfx.js';
 import { sceneDrive } from './drive.js';
 import { sceneGym } from './gym.js';
 import { sceneBake } from './bake.js';
+import { sceneTennis } from './tennis.js';
 
 const $ = (id) => document.getElementById(id);
 const sm = (a, b, x) => { const t = clamp((x - a) / (b - a), 0, 1); return t * t * (3 - 2 * t); };
@@ -13,7 +14,11 @@ const pick = (a) => a[(Math.random() * a.length) | 0];
 const PI2 = Math.PI * 2;
 const mixOv = (a, b, w) => { const o = {}; for (const k of new Set([...Object.keys(a), ...Object.keys(b)])) { const x = a[k] ?? b[k], y = b[k] ?? a[k]; o[k] = Array.isArray(x) ? x.map((v, i) => v + (y[i] - v) * w) : x + (y - x) * w; } return o; };
 const BF_OUTFIT = { top: '#7aa8e6', pants: '#3b4766', shoes: '#f4f4f4' };
-const OUT = { dinner: { top: '#f7f4ee', pants: '#1d1d26', shoes: '#1d1d26', sleeve: 'long' }, dance: { top: '#1c1c24', pants: '#2f2f3c', shoes: '#ffffff' }, slow: { top: '#f4f1ea', pants: '#3b4766', shoes: '#8c6a4a', sleeve: 'long' }, cook: { top: '#e9e9ef', pants: '#c9b48a', shoes: '#f4f4f4', sleeve: 'long' }, game: { top: '#4c3d9e', pants: '#2a2a36', shoes: '#ff8fc2', sleeve: 'long', extra: 'hood' }, tv: { top: '#8f9bb5', pants: '#4a5568', shoes: '#cfd6e6', sleeve: 'long' }, pray: { top: '#f3e8cf', pants: '#f3e8cf', shoes: '#cfa56a', sleeve: 'long' }, drive: { top: '#f6efe6', pants: '#3b4766', shoes: '#f4f4f4' }, gym: { top: '#1b1b22', pants: '#3a3a46', shoes: '#ff6f9f', sleeve: 'none' } };
+// Nia can dress him herself (wardrobe → Him). If she has, that look is worn everywhere except in bed.
+const bfSet = () => !!(G.save && G.save.bf && G.save.bf.set);
+const dressBF = (o) => { const b = (G.save && G.save.bf) || {}, on = bfSet(); bf.p.shoeStyle = on ? (b.shoe || 'auto') : 'auto'; bf.p.shoeColor = on && b.shoeCol ? b.shoeCol : ''; bf.p.setMale(on ? { ...MOUTFITS[(b.outfit || 0) % MOUTFITS.length] } : o); };
+G.bfDress = dressBF;
+const OUT = { tennis: { top: '#ffffff', pants: '#f2f2f8', shoes: '#ffffff' }, dinner: { top: '#f7f4ee', pants: '#1d1d26', shoes: '#1d1d26', sleeve: 'long' }, dance: { top: '#1c1c24', pants: '#2f2f3c', shoes: '#ffffff' }, slow: { top: '#f4f1ea', pants: '#3b4766', shoes: '#8c6a4a', sleeve: 'long' }, cook: { top: '#e9e9ef', pants: '#c9b48a', shoes: '#f4f4f4', sleeve: 'long' }, game: { top: '#4c3d9e', pants: '#2a2a36', shoes: '#ff8fc2', sleeve: 'long', extra: 'hood' }, tv: { top: '#8f9bb5', pants: '#4a5568', shoes: '#cfd6e6', sleeve: 'long' }, pray: { top: '#f3e8cf', pants: '#f3e8cf', shoes: '#cfa56a', sleeve: 'long' }, drive: { top: '#f6efe6', pants: '#3b4766', shoes: '#f4f4f4' }, gym: { top: '#1b1b22', pants: '#3a3a46', shoes: '#ff6f9f', sleeve: 'none' } };
 const BF_PYJ = { top: '#9db4ec', pants: '#6f7fb8', shoes: '#9db4ec', sleeve: 'long' };
 const sitRoot = (seatY, scale) => seatY - (HIP * scale - 0.075);
 
@@ -301,7 +306,7 @@ function sceneSleep() {
       else { c.position.set(14.2 + Math.sin(S.wake * 0.2) * 0.4, 1.8, 22.3); c.lookAt(BX, 1.4, 19.9); setFov(c, 46); }
     },
     prompt: () => S.phase === 'sleep' ? 'Sweet dreams 💤  ·  Esc to wake up' : null,
-    onAct() {}, teardown() { G.lampMul = 1; [G.girl.m, bf.p.m].forEach((m) => { m.shoe.visible = true; m.sole.visible = true; }); G.girl.applyOutfit(G.save.outfit); bf.p.setMale(BF_OUTFIT); },
+    onAct() {}, teardown() { G.lampMul = 1; [G.girl.m, bf.p.m].forEach((m) => { m.shoe.visible = true; m.sole.visible = true; }); G.girl.applyOutfit(G.save.outfit); dressBF(BF_OUTFIT); },
   };
 }
 
@@ -367,7 +372,7 @@ function sceneDinner() {
   const petals = []; for (let i = 0; i < 8; i++) { const r = SP(0.025, M('#ff5c8a'), CX + (i % 4 - 1.5) * 0.18, TY + 0.005, CZ + (i < 4 ? 0.05 : -0.05) + Math.sin(i) * 0.06, G.scene, false, 1, 0.2, 1.3); addProp(r); r.visible = false; petals.push(r); }
   const fork1 = mkFork(), fork2 = mkFork(); fork1.rotation.set(0.5, 0, 0); fork2.rotation.set(0.5, 0, 0); fork1.position.set(0, -0.03, 0.01); fork2.position.set(0, -0.03, 0.01); G.girl.hand.add(fork1); bf.p.hand.add(fork2); addProp(fork1); addProp(fork2); fork1.visible = fork2.visible = false;
   const holdG = new THREE.Group(); G.girl.hand.add(holdG); const holdB = new THREE.Group(); bf.p.hand.add(holdB); addProp(holdG); addProp(holdB);
-  bf.p.setMale(OUT.dinner); const Mc = new THREE.Vector3(), Mh = new THREE.Vector3();
+  dressBF(OUT.dinner); const Mc = new THREE.Vector3(), Mh = new THREE.Vector3();
   const serve = async () => { await fade(true, 800); S.ph = 'dine'; S.pt = 0; G.setSky('night', true); G.lampMul = 0.2; pot.visible = false; chairB.visible = true; plateG.visible = plateB.visible = glG.visible = glB.visible = candles.visible = true; petals.forEach((q) => q.visible = true); pot.children.forEach((c) => c.visible = false); caption('Dinner is served 🍝🕯️', 2800); await fade(false, 1100); };
   return {
     dbg: S, kind: 'dinner', dur: 1e9, exit: { gx: 24.6, gz: 17.4, bx: 22.6, bz: 17.4 },
@@ -825,21 +830,21 @@ function sceneCarry(mode) {
 }
 
 // ------------------------------------------------------------------ scene lifecycle
-const SCENES = { slow: sceneSlow, party: scenePartyDance, games: sceneGames, sleep: sceneSleep, tv: sceneTV, dinner: sceneDinner, pray: scenePray, shower: sceneShower, massage: sceneMassage, jump: sceneJump, family: sceneFamily, drive: () => sceneDrive({ addProp, V3, setOv, sm, setFov, mixOv }), bake: () => sceneBake({ addProp, V3, setOv, sm, setFov, mixOv, caption }), lap: sceneLap, bridal: () => sceneCarry('bridal'), piggy: () => sceneCarry('piggy'), gym: () => sceneGym({ addProp, V3, setOv, sm, setFov, mixOv, caption }) };
+const SCENES = { tennis: sceneTennis, slow: sceneSlow, party: scenePartyDance, games: sceneGames, sleep: sceneSleep, tv: sceneTV, dinner: sceneDinner, pray: scenePray, shower: sceneShower, massage: sceneMassage, jump: sceneJump, family: sceneFamily, drive: () => sceneDrive({ addProp, V3, setOv, sm, setFov, mixOv }), bake: () => sceneBake({ addProp, V3, setOv, sm, setFov, mixOv, caption }), lap: sceneLap, bridal: () => sceneCarry('bridal'), piggy: () => sceneCarry('piggy'), gym: () => sceneGym({ addProp, V3, setOv, sm, setFov, mixOv, caption }) };
 async function begin(kind) {
   if (G.cs || busy || !G.canScene()) return; busy = true; closeMenu(); cancelFlowers(); cancelHungry();
   await fade(true, 650);
   if (G.sitting) G.standUp();
   const P = G.player; stash = { x: P.x, z: P.z, h: P.h, view: G.view };
   G.setView('third'); bf.state = 'ext'; bf.p.sit = 0; bf.sat = 0; bf.kissT = 0; bf.p.armMode = 'none';
-  G.cs = cs = SCENES[kind](); cs.t0 = 0; { const o = { slow: OUT.slow, party: OUT.dance, games: OUT.game, tv: OUT.tv, lap: OUT.tv, bake: OUT.cook, bridal: OUT.slow, piggy: OUT.tv, gym: OUT.gym, pray: OUT.pray, drive: OUT.drive }[kind]; if (o) { bf.p.setMale(o); caption('He changed into something for the occasion 👔', 2400); } } document.body.classList.add('scene'); G.girl.root.visible = true; G.girl.armMode = 'none';
+  G.cs = cs = SCENES[kind](); cs.t0 = 0; { const o = { slow: OUT.slow, party: OUT.dance, games: OUT.game, tv: OUT.tv, lap: OUT.tv, bake: OUT.cook, tennis: OUT.tennis, bridal: OUT.slow, piggy: OUT.tv, gym: OUT.gym, pray: OUT.pray, drive: OUT.drive }[kind]; if (o) { dressBF(o); if (!bfSet()) caption('He changed into something for the occasion 👔', 2400); } } document.body.classList.add('scene'); document.body.classList.toggle('noviews', kind === 'drive' || kind === 'bake' || kind === 'tennis'); G.girl.root.visible = true; G.girl.armMode = 'none';
   await fade(false, 800); busy = false;
 }
 export async function endScene() {
-  if (!G.cs || busy) return; busy = true; const c = G.cs; document.body.classList.remove('scene');
+  if (!G.cs || busy) return; busy = true; const c = G.cs; document.body.classList.remove('scene'); document.body.classList.remove('noviews');
   const dark = $('fade').classList.contains('on'); if (!dark) await fade(true, 600);
   try { c.teardown && c.teardown(); } catch (e) { console.warn(e); }
-  bf.p.setMale(BF_OUTFIT);
+  dressBF(BF_OUTFIT);
   clearProps(); musicStop(); G.lampMul = 1; G.projLock = false; G.cs = cs = null;
   const g = G.girl, P = G.player; resetPerson(g); resetPerson(bf.p); g.root.rotation.set(0, 0, 0);
   if (c.exit) { P.x = c.exit.gx; P.z = c.exit.gz; P.h = Math.PI / 2 * (c.kind === 'sleep' ? 0 : 1); bf.x = c.exit.bx; bf.z = c.exit.bz; }
@@ -959,7 +964,7 @@ export function buildCouple() {
   G.upd; if ((G.save.flowers || 0) > 0) showVase();
   // menu
   const menu = $('cmenu');
-  menu.querySelectorAll('button[data-a]').forEach((b) => b.onclick = () => { const a = b.dataset.a; sfx('pop'); if (a === 'close') { closeMenu(); return; } if (a === 'kiss') { closeMenu(); G.kissBF(); return; } if (a === 'drive') { closeMenu(); G.openDrive(); return; } begin(a); });
+  menu.querySelectorAll('button[data-a]').forEach((b) => b.onclick = () => { const a = b.dataset.a; sfx('pop'); if (a === 'close') { closeMenu(); return; } if (a === 'kiss') { closeMenu(); G.kissBF(); return; } if (a === 'drive') { closeMenu(); G.openDrive(); return; } if (a === 'boards') { closeMenu(); G.openGames && G.openGames(); return; } begin(a); });
   addInteract({ x: 15.7, z: 11.1, r: 1.5, label: () => 'Take a shower 🚿', act: () => G.startScene('shower') });
   { const dm = $('dmenu'), dOpt = { driver: 'her', radio: 0, sky: 'day', vehicle: 'porsche', solo: 'with' };
     const setOpt = (k, v) => { dOpt[k] = k === 'radio' ? +v : v; dm.querySelectorAll(`button[data-k="${k}"]`).forEach((x) => x.classList.toggle('sel', x.dataset.v === String(v))); };

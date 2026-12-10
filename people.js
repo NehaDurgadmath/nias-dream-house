@@ -1,6 +1,7 @@
 import { THREE, G, clamp, damp, lerp, angDiff } from './util.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import { attachAcc } from './acc.js';
+import { buildHairNew, HAIR_KEYS, HAIR_KEYS_M, HAIRS_F, HAIRS_M, HAIR_COLORS as HC } from './hair.js';
 
 // ---------------------------------------------------------------------------
 //  A semi-realistic adult rig built from lathes / tubes (no external assets).
@@ -22,10 +23,33 @@ export const OUTFITS = [
   { name: 'Cosy pyjamas', top: '#cfe6ff', neck: 'crew', hem: 'hip', sleeve: 'long', legs: { up: '#cfe6ff', lo: '#cfe6ff', fit: 'loose' }, shoes: '#ffb3cf' },
   { name: 'Gym set', top: '#ff6fa3', neck: 'strap', hem: 'crop', sleeve: 'none', legs: { up: '#2b2b3a', lo: '#2b2b3a', fit: 'tight' }, shoes: '#ffffff' },
 ];
-export const HAIRS = ['Long & loose', 'High ponytail', 'Two buns', 'Side braid', 'Cute bob'];
-export const HAIR_COLORS = ['#3a2218', '#6b3f2a', '#8c2f4a', '#e88aa8'];
+export const HAIRS = HAIRS_F, HAIRS_MALE = HAIRS_M, HAIR_COLORS = HC;
+export const PREMIUM = {
+  'Silk dress': { name: 'Silk dress', top: '#e9b8cc', neck: 'strap', hem: 'dress', sleeve: 'none', skirt: { c: '#e9b8cc', len: 0.96, flare: 1.25 }, shoes: '#d9a77b' },
+  'Designer saree': { name: 'Designer saree', top: '#b4153f', neck: 'crew', hem: 'dress', sleeve: 'short', skirt: { c: '#b4153f', len: 0.98, flare: 1.05 }, shoes: '#c9a24a', extra: 'dupatta' },
+  'Cosy jacket': { name: 'Cosy jacket', top: '#c9a37a', neck: 'crew', hem: 'hip', sleeve: 'long', legs: { up: '#34445f', lo: '#34445f', fit: 'tight' }, shoes: '#f4f4f4', extra: 'hood' },
+};
+export const MOUTFITS = [
+  { name: 'Blue tee & jeans', top: '#7aa8e6', pants: '#3b4766', shoes: '#f4f4f4' },
+  { name: 'White shirt & chinos', top: '#f4f1ea', pants: '#c9b48a', shoes: '#8c6a4a', sleeve: 'long' },
+  { name: 'Black tee & jeans', top: '#1c1c24', pants: '#34445f', shoes: '#ffffff' },
+  { name: 'Cosy hoodie', top: '#8b6cf0', pants: '#2a2a36', shoes: '#f4f4f4', sleeve: 'long', extra: 'hood' },
+  { name: 'Cream kurta', top: '#f3e3c3', pants: '#f4f4f4', shoes: '#8c6a4a', sleeve: 'long' },
+  { name: 'Formal suit', top: '#232634', pants: '#232634', shoes: '#15151a', sleeve: 'long' },
+  { name: 'Maroon sherwani', top: '#7a1f3a', pants: '#f1e6cf', shoes: '#c9a24a', sleeve: 'long' },
+  { name: 'Green sports tee', top: '#2fa66a', pants: '#2a2a36', shoes: '#ffffff' },
+  { name: 'Pastel pink tee', top: '#ffb3cf', pants: '#6b6358', shoes: '#f4f4f4' },
+  { name: 'Gym tank', top: '#222230', pants: '#2a2a36', shoes: '#ffffff', sleeve: 'none', fit: 'tight' },
+  { name: 'Sunny yellow', top: '#ffd25a', pants: '#f4f4f4', shoes: '#ffffff' },
+  { name: 'Denim on denim', top: '#5d86b8', pants: '#34445f', shoes: '#8c6a4a', sleeve: 'long' },
+];
+export const M_SHOES = [['auto', 'Auto'], ['sneaker', 'Sneakers'], ['boots', 'Boots'], ['sandal', 'Slides'], ['flats', 'Loafers']];
+export const M_SHOE_COLS = ['#f4f4f4', '#1d1d26', '#8c6a4a', '#c9a24a', '#ff8fc2', '#2b4a9e', '#c0392b', '#3f7d4e'];
 
 
+const _soft = {};
+const softTex = (hex) => { if (_soft[hex]) return _soft[hex]; const c = document.createElement('canvas'); c.width = c.height = 64; const x = c.getContext('2d'), g = x.createRadialGradient(32, 32, 0, 32, 32, 32); g.addColorStop(0, hex); g.addColorStop(0.55, hex + '88'); g.addColorStop(1, hex + '00'); x.fillStyle = g; x.fillRect(0, 0, 64, 64); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return (_soft[hex] = t); };
+const softMat = (hex, op) => new THREE.MeshBasicMaterial({ map: softTex(hex), transparent: true, opacity: op, depthWrite: false });
 // ---------- procedural surface detail (pores, iris, weave) ----------
 const _tx = {};
 function noiseCanvas(n, f) {
@@ -136,7 +160,7 @@ export function makePerson({ female = true, skin = '#f1c4a0', hair = '#3a2218', 
     skin: skinMat(skin, female), top: fab('#fff'), skirt: fab('#fff', { side: THREE.DoubleSide }),
     bottom: fab('#fff'), shoe: std('#fff', { roughness: 0.55 }), sole: std('#f4f4f4', { roughness: 0.8 }),
     hair: new THREE.MeshPhysicalMaterial({ color: hair, roughness: 0.4, vertexColors: true, sheen: 0.6, sheenRoughness: 0.4, sheenColor: new THREE.Color('#b99a8a'), clearcoat: 0.35, clearcoatRoughness: 0.28 }), brow: std('#201410', { roughness: 0.9 }), extra: std('#fff', { roughness: 0.9, side: THREE.DoubleSide }),
-    lip: new THREE.MeshPhysicalMaterial({ color: female ? '#c4606e' : '#b4726a', roughness: 0.38, clearcoat: 0.45, clearcoatRoughness: 0.25 }), sclera: std('#f3ece4', { roughness: 0.3 }), iris: new THREE.MeshStandardMaterial({ map: irisTex('#4a2a18'), roughness: 0.3 }), black: std('#0b0707', { roughness: 0.2 }),
+    lip: new THREE.MeshPhysicalMaterial({ color: female ? '#d4566e' : '#b8706a', roughness: 0.32, clearcoat: 0.6, clearcoatRoughness: 0.25 }), sclera: std('#f3ece4', { roughness: 0.3 }), iris: new THREE.MeshStandardMaterial({ map: irisTex('#4a2a18'), roughness: 0.3 }), black: std('#0b0707', { roughness: 0.2 }),
     gold: std('#f1c75b', { roughness: 0.25, metalness: 0.8 }), nail: std(female ? '#ffb5c9' : skin, { roughness: 0.3 }),
   };
   m.face = skinMat(skin, female); m.face.vertexColors = true; m.face.color = m.skin.color;
@@ -214,17 +238,21 @@ export function makePerson({ female = true, skin = '#f1c4a0', hair = '#3a2218', 
     sph(0.0017, std('#ffffff', { emissive: '#ffffff', emissiveIntensity: 0.8 }), irisG, -0.0032, 0.004, 0.0117);
     part(new THREE.SphereGeometry(0.0132, 20, 14), m.cornea, eg, 0, 0, 0).renderOrder = 2;
     const lid = part(new THREE.SphereGeometry(0.0136, 18, 10, 0, TAU, 0, 1.25), m.skin, eg, 0, 0, 0);
-    const lash = part(new THREE.TorusGeometry(0.0128, F ? 0.0016 : 0.0011, 5, 20, Math.PI), m.black, lid, 0, 0.0043, 0); lash.rotation.x = Math.PI / 2;
+    const lash = part(new THREE.TorusGeometry(0.0128, F ? 0.0021 : 0.0014, 5, 20, Math.PI), m.black, lid, 0, 0.0043, 0); lash.rotation.x = Math.PI / 2;
+    if (F) { // winged liner + lash flick on the outer corner, soft eyeshadow above the lid
+      const wing = part(new THREE.ConeGeometry(0.0022, 0.0105, 5), m.black, lid, sx * 0.0118, 0.0062, 0.0058); wing.rotation.set(0, 0, -sx * 1.15); wing.scale.set(1, 1, 0.5);
+      const sh = part(new THREE.CircleGeometry(0.0155, 18), softMat('#d0708a', 0.55), eg, 0, 0.0062, 0.0132); sh.scale.set(1.5, 0.9, 1);
+    }
     const closed = part(new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V3(-0.011, 0.0014, 0), V3(0, -0.003, 0), V3(0.011, 0.0014, 0)]), 8, 0.0011, 4), m.black, eg, 0, 0, 0.0137); closed.visible = false;
     eyes.push({ eg, irisG, lid, closed, sx });
   });
   // brows
   const browCurve = new THREE.CatmullRomCurve3([V3(-0.016, -0.0015, 0), V3(-0.005, 0.0065, 0.001), V3(0.01, 0.0078, 0), V3(0.021, 0.0005, -0.0012)]);
-  const browG = new THREE.TubeGeometry(browCurve, 10, F ? 0.0024 : 0.0040, 5);
+  const browG = new THREE.TubeGeometry(browCurve, 10, F ? 0.0029 : 0.0042, 5);
   const brows = [-1, 1].map(sx => { const b = part(browG, m.brow, head, sx * 0.0345, 0.052, surfZ(sx * 0.0345, 0.052) + 0.0005); b.scale.x = -sx; b.rotation.x = -0.22; return b; });
   // nose
   { const nz = surfZ(0, -0.02);
-    const bridge = tint(sph(0.0058, m.face, head, 0, -0.003, surfZ(0, -0.003) + 0.001, 0.8, 3.4, 0.85), [1, 1, 1]); bridge.rotation.x = -0.2;
+    const bridge = tint(sph(0.0058, m.face, head, 0, -0.004, surfZ(0, -0.004) + 0.0006, 0.55, 2.7, 0.55), [1, 1, 1]); bridge.rotation.x = -0.2;
     tint(sph(0.0082, m.face, head, 0, -0.0235, nz + 0.0105), [1, 0.9, 0.89]);
     [-1, 1].forEach(sx => { tint(sph(0.0058, m.face, head, sx * 0.0100, -0.0245, nz + 0.005, 1, 0.9, 0.9), [1, 0.9, 0.89]); sph(0.0017, m.black, head, sx * 0.0052, -0.0288, nz + 0.0128, 1.4, 0.6, 0.6); }); }
   // mouth
@@ -234,7 +262,7 @@ export function makePerson({ female = true, skin = '#f1c4a0', hair = '#3a2218', 
   const mouthState = { s: -1, o: -1 };
   const setMouth = (smile, open) => {
     if (Math.abs(smile - mouthState.s) < 0.03 && Math.abs(open - mouthState.o) < 0.03) return; mouthState.s = smile; mouthState.o = open;
-    const w = F ? 0.0215 : 0.0225, cs = smile * 0.0075, ou = F ? 0.0034 : 0.0028, ol = F ? 0.0042 : 0.0033;
+    const w = F ? 0.0215 : 0.0225, cs = smile * 0.0075, ou = F ? 0.0041 : 0.0031, ol = F ? 0.0055 : 0.0037;
     upLip.geometry.dispose(); loLip.geometry.dispose();
     const cz = (x) => -Math.abs(x) * 0.12;
     upLip.geometry = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([V3(-w, cs, cz(w)), V3(-w * 0.5, 0.0012 - open * 0.001, cz(w * 0.5) + 0.0012), V3(0, 0.0022 - open * 0.001, 0.0024), V3(w * 0.5, 0.0012 - open * 0.001, cz(w * 0.5) + 0.0012), V3(w, cs, cz(w))]), 12, ou, 5);
@@ -243,7 +271,7 @@ export function makePerson({ female = true, skin = '#f1c4a0', hair = '#3a2218', 
   };
   setMouth(0.15, 0);
   // cheeks (blush)
-  if (F) [-1, 1].forEach(sx => { const c = part(new THREE.CircleGeometry(0.019, 16), new THREE.MeshBasicMaterial({ color: '#ff8fa8', transparent: true, opacity: 0.2, depthWrite: false }), head, sx * 0.052, -0.026, surfZ(sx * 0.052, -0.026) + 0.0006); c.lookAt(sx * 0.07, -0.026, 0.3); });
+  [-1, 1].forEach(sx => { const c = part(new THREE.CircleGeometry(F ? 0.028 : 0.022, 18), softMat('#ff7f9c', F ? 0.55 : 0.22), head, sx * 0.052, -0.026, surfZ(sx * 0.052, -0.026) + 0.0006); c.lookAt(sx * 0.07, -0.026, 0.3); });
 
   // ----------------------------------------------------------- hair (clumps merged per style)
   const H = {};
@@ -306,6 +334,7 @@ export function makePerson({ female = true, skin = '#f1c4a0', hair = '#3a2218', 
   };
   const buildHair = (key) => {
     if (H[key]) return;
+    if (buildHairNew({ part, grp, sph, std, m, addHair, scalp, SK, rnd, capGeo, curtainGeo, bangsClumps, tube, H }, key)) return;
     const hm = (geo, g) => { const mesh = part(geo, m.hair, g); return mesh; };
     if (key === 'long') addHair('long', g => { hm(capGeo(0.0, 0.008), g); hm(hairParts([...longClumps(96, 0.34, 0.016, false, 1.5), ...bangsClumps(18, 0.09)]), g); hm(curtainGeo(0.33), g); });
     else if (key === 'pony') addHair('pony', g => {
@@ -459,10 +488,10 @@ export function makePerson({ female = true, skin = '#f1c4a0', hair = '#3a2218', 
     if (o.skirt) { skirtMesh = W(new THREE.Mesh(buildSkirt(o.skirt.len, o.skirt.flare), m.skirt), hips); skirtMesh.position.y = 0; skirtMesh.castShadow = true; drapeSkirt(P.sit || 0); }
     // shoes
     const sandal = /kurti|floral/i.test(o.name || '');
-    let style = (F && P.shoeStyle && P.shoeStyle !== 'auto') ? P.shoeStyle : (sandal ? 'sandal' : 'sneaker');
+    let style = (P.shoeStyle && P.shoeStyle !== 'auto' && (F || P.shoeStyle !== 'heels' && P.shoeStyle !== 'platform')) ? P.shoeStyle : (sandal ? 'sandal' : 'sneaker');
     if (F && /gym/i.test(o.name || '') && !['sneaker', 'platform'].includes(style)) style = 'sneaker';
     if (F && /pyjamas/i.test(o.name || '') && ['heels', 'boots'].includes(style)) style = 'flats';
-    if (F && P.shoeColor) m.shoe.color.set(P.shoeColor);
+    if (P.shoeColor) m.shoe.color.set(P.shoeColor);
     const LIFT = { sneaker: 0, flats: 0, sandal: 0, heels: 0.04, boots: 0.012, platform: 0.03 };
     P.lift = LIFT[style] || 0; P.shoeNow = style;
     [L, R].forEach(Lg => {
@@ -528,10 +557,10 @@ export function makePerson({ female = true, skin = '#f1c4a0', hair = '#3a2218', 
   P.wear = (o) => wear(o);
   P.setHair = (style, color) => {
     if (color) { m.hair.color.set(color); m.brow.color.set(color).multiplyScalar(0.8); }
-    const key = F ? ['long', 'pony', 'buns', 'braid', 'bob'][style % 5] : 'short';
-    buildHair(key); for (const k in H) if (H[k] && H[k].isGroup && k !== 'ponyTail') H[k].visible = (k === key); P.hairStyle = style % 5;
+    const KS = F ? HAIR_KEYS : HAIR_KEYS_M, key = KS[((style % KS.length) + KS.length) % KS.length];
+    buildHair(key); for (const k in H) if (H[k] && H[k].isGroup && k !== 'ponyTail') H[k].visible = (k === key); P.hairStyle = ((style % KS.length) + KS.length) % KS.length;
   };
-  P.setMale = (o) => wear({ top: o.top, neck: 'crew', hem: 'hip', sleeve: o.sleeve || 'short', legs: { up: o.pants, lo: o.pants, fit: 'loose' }, shoes: o.shoes, name: 'male', extra: o.extra });
+  P.setMale = (o) => wear({ top: o.top, neck: 'crew', hem: 'hip', sleeve: o.sleeve || 'short', legs: { up: o.pants, lo: o.pants, fit: o.fit || 'loose' }, shoes: o.shoes, name: 'male', extra: o.extra });
   m.brow.color.set(hair).multiplyScalar(0.8);
   if (F) { dupatta = null; }
   P.setHair(hairStyle); if (F) P.applyOutfit(outfit ?? 0);

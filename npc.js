@@ -1,9 +1,9 @@
-import { THREE, G, M, rng, damp, clamp, angDiff, resolve, addInteract } from './util.js';
+import { THREE, G, M, rng, damp, clamp, angDiff, resolve, addInteract, lineClear } from './util.js';
 import { makePerson, HIP } from './people.js';
 import { burstHearts } from './animals.js';
 
 // ----- navigation graph (plan metres) -----
-const N = {
+export const N = {
   F1: [26, 26.8], FDo: [26, 29.0], P1: [26, 31.6], Ga: [26, 36.5],
   H1: [24.4, 25.6], H2: [24.0, 21.0], H3: [28.4, 18.9], H3b: [29.9, 19.0], H4: [28.4, 25.8],
   GDi: [30.2, 19.7], GDo: [32.5, 19.7], G1: [34.6, 18.6], G1b: [36.2, 16.2], G2: [36.2, 12.4],
@@ -12,10 +12,12 @@ const N = {
   BHi: [22.2, 24.5], BDo: [19.8, 24.5], B1: [16.8, 25.4], B1b: [11.8, 23.0], B2: [11.2, 19.7], BB: [18.8, 19.6],
   DD: [11.15, 16.9], D1: [12.6, 15.0], D2: [13.1, 12.6], DBd: [13.9, 12.6], BTd: [15.2, 12.6], BT: [17.8, 14.0], BA: [18.8, 16.9],
 };
-const E = [['H1', 'F1'], ['F1', 'FDo'], ['FDo', 'P1'], ['P1', 'Ga'], ['H1', 'H2'], ['H2', 'H3'], ['H3', 'H3b'], ['H3b', 'GDi'], ['GDi', 'GDo'], ['H3', 'KAi'], ['KAi', 'KAo'], ['KAo', 'K1'], ['K1', 'K2'], ['K2', 'K3'], ['K3', 'K6'], ['K3', 'K4'], ['K4', 'K5'], ['K1', 'K5'],
+export const E = [['H1', 'F1'], ['F1', 'FDo'], ['FDo', 'P1'], ['P1', 'Ga'], ['H1', 'H2'], ['H2', 'H3'], ['H3', 'H3b'], ['H3b', 'GDi'], ['GDi', 'GDo'], ['H3', 'KAi'], ['KAi', 'KAo'], ['KAo', 'K1'], ['K1', 'K2'], ['K2', 'K3'], ['K3', 'K6'], ['K3', 'K4'], ['K4', 'K5'], ['K1', 'K5'],
   ['H1', 'H4'], ['H4', 'SDi'], ['SDi', 'SDo'], ['SDo', 'S1'], ['GDo', 'G1'], ['G1', 'G1b'], ['G1b', 'G2'], ['H1', 'BHi'], ['BHi', 'BDo'], ['BDo', 'B1'], ['B1', 'B1b'], ['B1b', 'B2'], ['B1', 'BB'], ['B2', 'DD'], ['DD', 'D1'], ['D1', 'D2'], ['D2', 'DBd'], ['DBd', 'BTd'], ['BTd', 'BT'], ['BT', 'BA'], ['BA', 'BB']];
 const adj = {}; Object.keys(N).forEach(k => adj[k] = []);
 E.forEach(([a, b]) => { const d = Math.hypot(N[a][0] - N[b][0], N[a][1] - N[b][1]); adj[a].push([b, d]); adj[b].push([a, d]); });
+// nearest node he can actually walk to in a straight line (not one on the other side of a wall)
+export function nearestNodeLOS(x, z) { let best = null, bd = 1e9; for (const k in N) { const d = Math.hypot(N[k][0] - x, N[k][1] - z); if (d < bd && lineClear(x, z, N[k][0], N[k][1], 0.28)) { bd = d; best = k; } } return best || nearestNode(x, z); }
 export function nearestNode(x, z) { let best = null, bd = 1e9; for (const k in N) { const d = Math.hypot(N[k][0] - x, N[k][1] - z); if (d < bd) { bd = d; best = k; } } return best; }
 export function navPath(a, b) {
   const dist = {}, prev = {}, q = new Set(Object.keys(N)); Object.keys(N).forEach(k => dist[k] = 1e9); dist[a] = 0;
@@ -62,6 +64,10 @@ function pickPoi() {
 export function updateBoyfriend(dt, t) {
   const p = bf.p; if (!p) return; const pl = G.player;
   bf.t -= dt;
+  if (G.bfDressUp && !G.cs && bf.state !== 'ext') { // Nia is dressing him: he stands and faces the camera
+    if (bf.state === 'sit' || bf.state === 'toseat' || bf.state === 'standup') { const sA = G.seats[bf.seat]; if (sA && sA.exit) { bf.x = sA.exit.x; bf.z = sA.exit.z; } }
+    if (bf.state !== 'stand') { bf.state = 'stand'; bf.poi = bf.poi ?? 0; } bf.t = 9;
+  }
   if (bf.state === 'ext') { if (G.cs) return; p.root.position.set(bf.x, bf.y, bf.z); p.root.rotation.y = bf.h; p.update(dt, t); return; }
   const standSit = (target) => { bf.sat = damp(bf.sat, target, 6, dt); p.sit = bf.sat; };
   if (bf.kissT > 0) {
@@ -82,28 +88,36 @@ export function updateBoyfriend(dt, t) {
     } else if (bf.state === 'plan' || bf.state === 'stand') {
       if (bf.state === 'plan') {
         const i = pickPoi(); bf.poi = i; const poi = POIS[i];
-        bf.path = navPath(nearestNode(bf.x, bf.z), poi.node).slice(); bf.state = 'walk'; bf.pi = 0;
+        bf.path = navPath(nearestNodeLOS(bf.x, bf.z), poi.node).slice(); bf.state = 'walk'; bf.pi = 0; bf.stuck = 0; bf.stkT = 0; bf.sx = bf.x; bf.sz = bf.z; bf.replanned = false;
       } else {
         p.speed = 0; standSit(0); bf.y = damp(bf.y, G.groundY(bf.x, bf.z), 8, dt);
-        const poi = POIS[bf.poi]; p.armMode = poi.act === 'cook' ? 'cook' : 'none'; p.arm = damp(p.arm, poi.act === 'cook' ? 1 : 0, 6, dt);
-        bf.h += angDiff(bf.h, poi.face ?? 0) * Math.min(1, dt * 5);
+        const poi = POIS[bf.poi]; const ck = poi.act === 'cook' && !G.bfDressUp; p.armMode = ck ? 'cook' : 'none'; p.arm = damp(p.arm, ck ? 1 : 0, 6, dt);
+        bf.h += angDiff(bf.h, G.bfDressUp ? (G.bfDressFace ?? 0) : (poi.face ?? 0)) * Math.min(1, dt * 5);
         if (bf.t <= 0) { bf.state = 'plan'; }
       }
     } else if (bf.state === 'walk') {
       const tgt = bf.path[bf.pi]; standSit(0); p.arm = damp(p.arm, 0, 6, dt);
       if (!tgt) {
         const poi = POIS[bf.poi];
-        if (poi.seat) { bf.seat = poi.seat; bf.state = 'toseat'; } else { bf.state = 'stand'; bf.t = R() * (poi.dwell[1] - poi.dwell[0]) + poi.dwell[0]; }
+        if (poi.seat) { bf.seat = poi.seat; bf.state = 'toseat'; bf.seatT = 0; } else { bf.state = 'stand'; bf.t = R() * (poi.dwell[1] - poi.dwell[0]) + poi.dwell[0]; }
       } else {
         const dx = tgt[0] - bf.x, dz = tgt[1] - bf.z, d = Math.hypot(dx, dz);
         if (d < 0.3) bf.pi++;
         else { bf.h += angDiff(bf.h, Math.atan2(dx, dz)) * Math.min(1, dt * 8); bf.speed = damp(bf.speed, 1.35, 5, dt); bf.x += Math.sin(bf.h) * bf.speed * dt; bf.z += Math.cos(bf.h) * bf.speed * dt; }
         const q = { x: bf.x, z: bf.z }; resolve(q, 0.3, 0); bf.x = q.x; bf.z = q.z;
         bf.y = damp(bf.y, G.groundY(bf.x, bf.z), 8, dt);
+        // watchdog: if he is pushing against something and not getting anywhere, re-plan once, then hop to the node
+        bf.stkT += dt;
+        if (bf.stkT >= 0.6) {
+          bf.stuck = Math.hypot(bf.x - bf.sx, bf.z - bf.sz) < 0.25 ? bf.stuck + 1 : 0; bf.sx = bf.x; bf.sz = bf.z; bf.stkT = 0;
+          if (bf.stuck >= 2 && !bf.replanned) { bf.replanned = true; bf.path = navPath(nearestNodeLOS(bf.x, bf.z), POIS[bf.poi].node).slice(); bf.pi = 0; bf.stuck = 0; }
+          else if (bf.stuck >= 4) { bf.x = tgt[0]; bf.z = tgt[1]; bf.stuck = 0; }
+        }
       }
       p.speed = bf.speed; if (!tgt) p.speed = 0;
     } else if (bf.state === 'toseat') {
       const sA = G.seats[bf.seat]; const dx = sA.exit.x - bf.x, dz = sA.exit.z - bf.z, d = Math.hypot(dx, dz);
+      bf.seatT = (bf.seatT || 0) + dt; if (bf.seatT > 6) { bf.x = sA.exit.x; bf.z = sA.exit.z; }
       if (d > 0.25) { bf.h += angDiff(bf.h, Math.atan2(dx, dz)) * Math.min(1, dt * 8); bf.speed = damp(bf.speed, 1.2, 5, dt); bf.x += Math.sin(bf.h) * bf.speed * dt; bf.z += Math.cos(bf.h) * bf.speed * dt; p.speed = bf.speed; }
       else { bf.state = 'sit'; bf.t = R() * (POIS[bf.poi].dwell[1] - POIS[bf.poi].dwell[0]) + POIS[bf.poi].dwell[0]; p.speed = 0; }
     }

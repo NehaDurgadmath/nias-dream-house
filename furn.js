@@ -461,7 +461,7 @@ export function buildFurniture() {
     const ds = GRP(35.3, 0, 27.15, H);
     RB(4.2, 0.07, 1.0, 0.03, M('#fff6ee'), 0, 0.76, 0, ds, true); RB(0.08, 0.76, 0.9, 0.02, M('#e9c79f'), -2.0, 0.38, 0, ds, true); RB(0.08, 0.76, 0.9, 0.02, M('#e9c79f'), 2.0, 0.38, 0, ds, true);
     const lap = GRP(-0.2, 0.8, 0.1, ds); RB(0.7, 0.03, 0.45, 0.015, M('#e8e8ee'), 0, 0.015, 0, lap); const lid = RB(0.7, 0.45, 0.02, 0.01, M('#e8e8ee'), 0, 0.25, 0.22, lap); lid.rotation.x = 0.2;
-    B(0.62, 0.38, 0.01, lampMat('#bfe3ff', 0.7, 0.2), 0, 0.26, 0.212, lap).rotation.x = 0.2; lap.rotation.y = Math.PI;
+    B(0.62, 0.38, 0.01, lampMat('#bfe3ff', 0.7, 0.2), 0, 0.26, 0.212, lap).rotation.x = 0.2;
     for (let i = 0; i < 3; i++) RB(0.4, 0.05, 0.3, 0.015, M(['#ff9ec5', '#9fd8ff', '#ffe27a'][i]), 1.2, 0.8 + i * 0.05, 0.0, ds).rotation.y = i * 0.2;
     CY(0.06, 0.05, 0.12, M('#ff9ec5'), 1.7, 0.84, -0.3, ds); CY(0.01, 0.01, 0.12, M('#ffe27a'), 1.7, 0.95, -0.3, ds);
     CY(0.03, 0.03, 0.4, gold, -1.7, 1.0, -0.25, ds); CY(0.15, 0.1, 0.2, lampMat('#fff3d0', 0.5, 0.8), -1.7, 1.25, -0.25, ds);
@@ -472,7 +472,6 @@ export function buildFurniture() {
     colCirc(35.3, 25.95, 0.3);
     G.seats.studyChair = { x: 35.3, z: 26.05, y: 0.1 + 0.62, h: 0, exit: { x: 35.3, z: 24.6 }, label: 'Study at your desk', pose: 'sit', npc: true, study: true };
     // the chair seat faces south (+z) => sitting at the desk; the chair back is on the north
-    ch.rotation.y = Math.PI;
     addInteract({ x: 35.3, z: 24.8, r: 1.3, label: () => 'Sit & study', act: () => G.sit('studyChair'), seat: true });
     // bookshelf
     const bk = GRP(39.65, 0, 25.0, H);

@@ -22,6 +22,7 @@ After a minute your game is at `https://<your-github-username>.github.io/nias-dr
 | P | open your phone (camera, Instagram, chats, bank, maps, cab) |
 | V | switch view: eyes / me / top |
 | 1 – 5 | day, sunrise, sunset, night, monsoon |
+| I | open your 🎒 bag (things you bought) |
 | Esc | close things / park the car |
 
 On a phone or iPad, use the on-screen buttons.
@@ -44,3 +45,4 @@ npm run build    # rebuilds index.html from src/
 
 - v1–v5: house, garden, pets, boyfriend, closet, dancing, games, sleeping, TV, candle-light dinner, mandir, gym, garage & rides, baking
 - **v6:** city with busy roads, shops, hospital & police · money & work · phone (camera, Instagram, chats, bank, maps, cab, GPS) · neighbours · girl-gang plans & selfies · beach, waterfall, hill café, blossom garden, lighthouse
+- **v7:** no more getting stuck at the door · new luscious hairstyles + colours for her and him · dress him up (hair, outfit, shoes) · HP bar, food buffs, accidents (zebra crossings protect you) · bag/inventory · work pays at your desk · tennis court behind the house · Game night (XO, Connect 4, rock-paper-scissors, memory, reaction duel, snakes & ladders, guess my number, would you rather) · realistic cosy home look

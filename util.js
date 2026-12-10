@@ -24,9 +24,26 @@ export function rng(seed) {
 }
 export const angDiff = (a, b) => { let d = (b - a) % (Math.PI * 2); if (d > Math.PI) d -= Math.PI * 2; if (d < -Math.PI) d += Math.PI * 2; return d; };
 
+// ---------- "realistic" palette: while G.real is set, pastel candy colours are toned down to natural interior tones ----------
+export function realify(c) {
+  if (typeof c !== 'string' || !/^#[0-9a-f]{6}$/i.test(c)) return c;
+  const r = parseInt(c.slice(1, 3), 16) / 255, g = parseInt(c.slice(3, 5), 16) / 255, b = parseInt(c.slice(5, 7), 16) / 255;
+  const mx = Math.max(r, g, b), mn = Math.min(r, g, b), d = mx - mn, l = (mx + mn) / 2; if (d < 0.001) return c;
+  const s = d / (1 - Math.abs(2 * l - 1)); let h = mx === r ? ((g - b) / d) % 6 : mx === g ? (b - r) / d + 2 : (r - g) / d + 4; h = ((h * 60) + 360) % 360;
+  if (s < 0.16 || l < 0.22) return c; if (s > 0.9 && l > 0.45 && l < 0.66 && h > 165 && h < 205) return c;
+  let H = h, S = s, L = l;
+  if (h >= 295 || h < 18) { if (l >= 0.8) { H = 28; S = 0.3; L = l - 0.07; } else { H = 350; S = 0.34; L = l - 0.12; } }
+  else if (h < 65) { if (!(l < 0.76 && s < 0.72 && h < 45)) { H = h < 45 ? h : 40; S = Math.min(s, 0.9) * 0.45; L = l - 0.02; } else S = s * 0.9; }
+  else if (h < 170) { S = s * 0.5; L = l - 0.04; } else if (h < 255) { H = h < 205 ? 200 : h; S = s * 0.4; L = l - 0.05; } else { H = 255; S = 0.2; L = l - 0.06; }
+  L = Math.max(0, Math.min(1, L)); const q = S * (1 - Math.abs(2 * L - 1)), x = q * (1 - Math.abs(((H / 60) % 2) - 1)), m = L - q / 2; const k = ((H / 60) | 0) % 6;
+  const [R, Gc, Bc] = [[q, x, 0], [x, q, 0], [0, q, x], [0, x, q], [x, 0, q], [q, 0, x]][k];
+  const hx = (v) => Math.round((v + m) * 255).toString(16).padStart(2, '0'); return '#' + hx(R) + hx(Gc) + hx(Bc);
+}
+const RZ = (c) => (G.real ? realify(c) : c);
 // ---------- materials ----------
 const cache = new Map();
 export function M(color, o = {}) {
+  if (G.real) color = realify(color);
   const k = color + JSON.stringify(o);
   let m = cache.get(k);
   if (m) return m;
@@ -85,7 +102,7 @@ function push(p, r, c) {
   if (c.r !== undefined) {
     const dx = p.x - c.x, dz = p.z - c.z, d = Math.hypot(dx, dz), m = r + c.r;
     if (d >= m) return false;
-    if (d < 1e-5) { p.x += m; } else { p.x += dx / d * (m - d); p.z += dz / d * (m - d); }
+    if (d < 1e-5) { p.x += m; } else { p.x += dx / d * (m - d); p.z += dz / d * (m - d); if (Math.abs(dx) < 0.12) p.x += (dx >= 0 ? 1 : -1) * 0.03; } // head-on: slide round, never freeze
     return true;
   }
   const cx = clamp(p.x, c.x0, c.x1), cz = clamp(p.z, c.z0, c.z1);
@@ -108,6 +125,11 @@ export function resolve(p, r, lvl = 0, extra = null) {
   }
 }
 
+// is a circle of radius r at (x,z) touching anything solid?
+export function blockedAt(x, z, r = 0.3, lvl = 0) { const q = { x, z }; resolve(q, r, lvl); return Math.abs(q.x - x) + Math.abs(q.z - z) > 0.03; }
+// can something of radius r walk the straight line A->B without touching a wall/furniture?
+export function lineClear(ax, az, bx, bz, r = 0.3, lvl = 0) { const L = Math.hypot(bx - ax, bz - az), n = Math.max(1, Math.ceil(L / 0.3)); for (let i = 1; i <= n; i++) { const k = i / n; if (blockedAt(ax + (bx - ax) * k, az + (bz - az) * k, r, lvl)) return false; } return true; }
+
 // ---------- canvas textures ----------
 export function ctex(w, h, draw, rx = 1, ry = 1) {
   const c = document.createElement('canvas'); c.width = w; c.height = h;
@@ -120,6 +142,7 @@ export function rep(t, rx, ry) { const c = t.clone(); c.repeat.set(rx, ry); c.ne
 
 export const TX = {
   wood(base = '#e2bd94', alt = '#d3a97c', seed = 3) {
+    base = RZ(base); alt = RZ(alt);
     return ctex(512, 512, (g, w, h) => {
       const r = rng(seed); const n = 8, ph = h / n;
       for (let i = 0; i < n; i++) {
@@ -136,12 +159,14 @@ export const TX = {
     });
   },
   checker(a = '#fff6e6', b = '#ffd7e0', n = 8) {
+    a = RZ(a); b = RZ(b);
     return ctex(512, 512, (g, w, h) => {
       const s = w / n;
       for (let i = 0; i < n; i++) for (let j = 0; j < n; j++) { g.fillStyle = (i + j) % 2 ? a : b; g.fillRect(i * s, j * s, s, s); }
     });
   },
   tiles(base = '#f4fbfb', grout = '#cfe3e6', n = 4) {
+    base = RZ(base); grout = RZ(grout);
     return ctex(512, 512, (g, w, h) => {
       g.fillStyle = base; g.fillRect(0, 0, w, h); g.strokeStyle = grout; g.lineWidth = 4;
       const s = w / n; for (let i = 0; i <= n; i++) { g.beginPath(); g.moveTo(i * s, 0); g.lineTo(i * s, h); g.stroke(); g.beginPath(); g.moveTo(0, i * s); g.lineTo(w, i * s); g.stroke(); }
@@ -158,6 +183,7 @@ export const TX = {
     });
   },
   stone(base = '#efe3da', seed = 9) {
+    base = RZ(base);
     return ctex(512, 512, (g, w, h) => {
       const r = rng(seed); g.fillStyle = '#cdbfb3'; g.fillRect(0, 0, w, h);
       const rows = 8, rh = h / rows;
@@ -171,6 +197,7 @@ export const TX = {
     });
   },
   carpet(c = '#ffd1dc') {
+    c = RZ(c);
     return ctex(256, 256, (g, w, h) => {
       const r = rng(11); g.fillStyle = c; g.fillRect(0, 0, w, h);
       for (let i = 0; i < 3000; i++) { g.fillStyle = r() < 0.5 ? 'rgba(255,255,255,0.18)' : 'rgba(0,0,0,0.05)'; g.fillRect(r() * w, r() * h, 2, 2); }

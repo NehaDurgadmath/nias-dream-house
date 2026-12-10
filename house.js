@@ -3,15 +3,15 @@ import { wall } from './walls.js';
 import { buildFurniture } from './furn.js';
 
 export const ROOMS = [
-  { id: 'bed', x0: 9, x1: 21, z0: 18, z1: 28, wall: '#fbd9e4' },
-  { id: 'dress', x0: 9, x1: 14.5, z0: 8, z1: 18, wall: '#e6dcf8' },
-  { id: 'bath', x0: 14.5, x1: 21, z0: 8, z1: 18, wall: '#d4f0ee' },
-  { id: 'kitchen', x0: 21, x1: 31, z0: 8, z1: 18, wall: '#fff0c8' },
-  { id: 'hall', x0: 21, x1: 31, z0: 18, z1: 28, wall: '#fdf3ec' },
-  { id: 'gaming', x0: 31, x1: 40, z0: 8, z1: 22, wall: '#5b48a3' },
-  { id: 'study', x0: 31, x1: 40, z0: 22, z1: 28, wall: '#dcebd2' },
+  { id: 'bed', x0: 9, x1: 21, z0: 18, z1: 28, wall: '#e8ded3' },
+  { id: 'dress', x0: 9, x1: 14.5, z0: 8, z1: 18, wall: '#ebe5dd' },
+  { id: 'bath', x0: 14.5, x1: 21, z0: 8, z1: 18, wall: '#cbd9d3' },
+  { id: 'kitchen', x0: 21, x1: 31, z0: 8, z1: 18, wall: '#f2ebe0' },
+  { id: 'hall', x0: 21, x1: 31, z0: 18, z1: 28, wall: '#f0e9df' },
+  { id: 'gaming', x0: 31, x1: 40, z0: 8, z1: 22, wall: '#6a6f88' },
+  { id: 'study', x0: 31, x1: 40, z0: 22, z1: 28, wall: '#dfe4d6' },
 ];
-export const EXT = '#ffd3df';
+export const EXT = '#ece4d8';
 export function roomAt(x, z) { for (const r of ROOMS) if (x > r.x0 && x < r.x1 && z > r.z0 && z < r.z1) return r; return null; }
 const wallCol = (x, z) => { const r = roomAt(x, z); return r ? r.wall : EXT; };
 export const FLOOR_Y = 0.1;
@@ -20,12 +20,12 @@ export function buildHouse() {
   const S = G.scene;
   // slab + floors
   B(31.8, 0.1, 20.8, M('#efe1d6'), 24.5, 0.05, 18, S, true);
-  const wood = TX.wood('#e4c29b', '#d6ae84', 2), wood2 = TX.wood('#efd3b0', '#e3c19b', 7), darkF = TX.carpet('#3d3270');
+  const wood = TX.wood('#c9a276', '#b98f64', 2), wood2 = TX.wood('#d3ad82', '#c39b70', 7), darkF = TX.carpet('#4d5470');
   const floorOf = (r) => {
     const w = r.x1 - r.x0, d = r.z1 - r.z0;
     switch (r.id) {
-      case 'bath': return MT(rep(TX.tiles('#f2fbfb', '#bfdde0', 4), w / 2, d / 2));
-      case 'kitchen': return MT(rep(TX.checker('#fff8ec', '#ffd3df', 8), w / 2, d / 2));
+      case 'bath': return MT(rep(TX.tiles('#dfe2dc', '#a9b2ac', 4), w / 2, d / 2));
+      case 'kitchen': return MT(rep(TX.tiles('#d8d1c5', '#b3ab9d', 3), w / 2, d / 2));
       case 'hall': return MT(rep(wood2, w / 3, d / 3));
       case 'gaming': return MT(rep(darkF, w / 1.5, d / 1.5));
       default: return MT(rep(wood, w / 3, d / 3));
@@ -59,19 +59,19 @@ export function buildHouse() {
 
   // ---------- roof ----------
   const rg = GRP(0, 0, 0, S); G.roofGroup = rg;
-  const slab = B(32.4, 0.35, 21.6, M('#fff0f4'), 24.5, 3.175, 18, rg, true);
-  B(32.4, 0.5, 0.25, M('#ffd3df'), 24.5, 3.55, 7.1, rg, true); B(32.4, 0.5, 0.25, M('#ffd3df'), 24.5, 3.55, 28.9, rg, true);
-  B(0.25, 0.5, 21.6, M('#ffd3df'), 8.3, 3.55, 18, rg, true); B(0.25, 0.5, 21.6, M('#ffd3df'), 40.7, 3.55, 18, rg, true);
+  const slab = B(32.4, 0.35, 21.6, M('#e6e1da'), 24.5, 3.175, 18, rg, true);
+  B(32.4, 0.5, 0.25, M('#cdc5ba'), 24.5, 3.55, 7.1, rg, true); B(32.4, 0.5, 0.25, M('#cdc5ba'), 24.5, 3.55, 28.9, rg, true);
+  B(0.25, 0.5, 21.6, M('#cdc5ba'), 8.3, 3.55, 18, rg, true); B(0.25, 0.5, 21.6, M('#cdc5ba'), 40.7, 3.55, 18, rg, true);
   B(32.6, 0.08, 21.8, M('#ffffff'), 24.5, 3.02, 18, rg);
   // pink pitched feature above the hall + a chimney for cuteness
   const gab = new THREE.Shape(); gab.moveTo(-5.8, 0); gab.lineTo(5.8, 0); gab.lineTo(0, 2.0); gab.lineTo(-5.8, 0);
-  mk(new THREE.ExtrudeGeometry(gab, { depth: 0.5, bevelEnabled: false }), M('#ffc3d4'), 26, 3.8, 28.3, rg, true);
+  mk(new THREE.ExtrudeGeometry(gab, { depth: 0.5, bevelEnabled: false }), M('#6a5857'), 26, 3.8, 28.3, rg, true);
   mk(new THREE.ExtrudeGeometry(gab, { depth: 0.1, bevelEnabled: false }), M('#ffffff'), 26, 3.8, 28.85, rg);
-  RB(0.7, 1.4, 0.7, 0.05, M('#ffe3ea'), 35, 4.5, 11, rg, true);
+  RB(0.7, 1.4, 0.7, 0.05, M('#9c6b58'), 35, 4.5, 11, rg, true);
   // porch canopy + balcony canopy
-  B(4.6, 0.14, 3.4, M('#ffd3df'), 26, 2.75, 29.7, rg, true); B(4.7, 0.05, 3.5, M('#fff'), 26, 2.67, 29.7, rg);
+  B(4.6, 0.14, 3.4, M('#d9d1c6'), 26, 2.75, 29.7, rg, true); B(4.7, 0.05, 3.5, M('#fff'), 26, 2.67, 29.7, rg);
   [[24.0, 31.1], [28.0, 31.1]].forEach(([x, z]) => { CY(0.1, 0.1, 2.7, M('#ffffff'), x, 1.35, z, S, true, 10); colRect(x, z, 0.25, 0.25); });
-  B(8.2, 0.14, 4.7, M('#ffe3ea'), 13.7, 2.85, 30.3, rg, true); B(8.3, 0.05, 4.8, M('#fff'), 13.7, 2.77, 30.3, rg);
+  B(8.2, 0.14, 4.7, M('#d9d1c6'), 13.7, 2.85, 30.3, rg, true); B(8.3, 0.05, 4.8, M('#fff'), 13.7, 2.77, 30.3, rg);
   [[10.0, 32.2], [17.4, 32.2]].forEach(([x, z]) => { CY(0.09, 0.09, 2.8, M('#ffffff'), x, 1.4, z, S, true, 10); colRect(x, z, 0.25, 0.25); });
   addRoof(8.6, 7.6, 40.4, 28.4, 3.4);
   addRoof(23.7, 28, 28.3, 31.4, 2.85);

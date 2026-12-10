@@ -2,6 +2,7 @@ import { THREE, G, M, B, RB, CY, SP, GRP, glass, colBox, addInteract, addLamp, a
 import { wall } from './walls.js';
 import { makePerson } from './people.js';
 import { xLines, zLines, RWIDTH, CITY } from './city.js';
+import { addPatron } from './patrons.js';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
 // ---- the shops, hospital, police, office and temple of Nia's town (real walk-in buildings) ----
@@ -53,7 +54,7 @@ function kit(g, x0, x1, z0, z1) {
   k.cyl = (x, y, z, r, h, c, seg = 14) => CY(r, r, h, M(c), x, y, z, g, true, seg);
   k.ball = (x, y, z, r, c, m) => SP(r, m || M(c), x, y, z, g, true);
   k.solid = (x, z, w, d) => colBox(x - w / 2, z - d / 2, x + w / 2, z + d / 2);
-  k.table = (x, z, top = '#fffaf6', cl = '#ffb3cf') => { k.cyl(x, 0.74, z, 0.52, 0.05, top); k.cyl(x, 0.4, z, 0.06, 0.7, '#c8ccd4', 8); k.cyl(x, 0.18, z, 0.28, 0.04, '#c8ccd4'); k.ball(x, 0.84, z, 0.07, cl); [[0.8, 0], [-0.8, 0], [0, 0.8], [0, -0.8]].slice(0, 2).forEach(([a, b], i) => { k.cyl(x + (i ? -0.85 : 0.85), 0.26, z, 0.2, 0.05, cl); k.cyl(x + (i ? -0.85 : 0.85), 0.14, z, 0.03, 0.26, '#c8ccd4', 6); }); k.solid(x, z, 1.1, 1.1); };
+  k.table = (x, z, top = '#fffaf6', cl = '#ffb3cf') => { k.cyl(x, 0.74, z, 0.52, 0.05, top); k.cyl(x, 0.4, z, 0.06, 0.7, '#c8ccd4', 8); k.cyl(x, 0.18, z, 0.28, 0.04, '#c8ccd4'); k.ball(x, 0.84, z, 0.07, cl); [[0.8, 0], [-0.8, 0], [0, 0.8], [0, -0.8]].slice(0, 2).forEach(([a, b], i) => { k.cyl(x + (i ? -0.85 : 0.85), 0.52, z, 0.2, 0.05, cl); k.cyl(x + (i ? -0.85 : 0.85), 0.35, z, 0.03, 0.34, '#c8ccd4', 6); }); k.solid(x, z, 1.1, 1.1); };
   k.counter = (x, z, w, d = 0.95, top = '#fff', body = '#ffc2d8') => { k.box(x, 0.58, z, w, 0.85, d, body); k.box(x, 1.03, z, w + 0.1, 0.07, d + 0.12, top, { type: 'phong', shininess: 90 }); k.solid(x, z, w, d); };
   k.plant = (x, z, s = 1) => { k.cyl(x, 0.3 * s, z, 0.22 * s, 0.5 * s, '#f1d5c0'); k.ball(x, 0.78 * s, z, 0.33 * s, '#5fb85a'); k.ball(x + 0.1 * s, 0.98 * s, z, 0.22 * s, '#7bd076'); };
   k.shelf = (x, z, w, d, rows, cols, rotY = 0) => { for (let r = 0; r < rows; r++) k.box(x, 0.25 + r * 0.55, z, w, 0.05, d, '#f4e2cf'); k.box(x, rows * 0.28, z - Math.sign(rotY || 1) * 0, w, rows * 0.55, 0.04, '#e9c79f'); k.solid(x, z, w, d); };
@@ -117,6 +118,7 @@ const THEMES = {
       const x = k.x0 + 3.0 + c * 4.0, z = k.z0 + 4.0 + r * 4.0; k.box(x, 0.72, z, 2.2, 0.06, 1.0, '#f4eee6'); k.box(x - 0.9, 0.36, z, 0.06, 0.72, 0.9, '#d8d0c4'); k.box(x + 0.9, 0.36, z, 0.06, 0.72, 0.9, '#d8d0c4'); k.solid(x, z, 2.2, 1.0);
       k.box(x, 0.8, z - 0.1, 0.55, 0.03, 0.38, '#c8ccd4', { type: 'phong', shininess: 100 }); const sc = k.box(x, 0.98, z - 0.28, 0.55, 0.34, 0.025, new THREE.MeshBasicMaterial({ color: '#bfe6ff' })); sc.rotation.x = -0.18;
       k.cyl(x, 0.4, z + 0.95, 0.24, 0.05, '#ff9ec5'); k.cyl(x, 0.2, z + 0.95, 0.03, 0.4, '#c8ccd4', 6); k.box(x, 0.75, z + 1.18, 0.46, 0.5, 0.06, '#ff9ec5');
+      if ([1, 3, 4].includes(r * 3 + c)) { addPatron({ x, z: z + 0.98, y: 0.2, yaw: Math.PI, pose: 'sit', seat: 0.3, act: 'type', f: (r + c) % 2 === 0 }); continue; }
       const id = 'off' + (r * 3 + c); G.seats[id] = { x, z: z + 0.98, y: 0.1 + 0.62, h: Math.PI, exit: { x: x + 1.3, z: z + 1.4 }, label: 'Work at your desk', pose: 'sit', npc: false };
       addInteract({ x: x + 0.4, z: z + 1.5, r: 1.3, label: () => 'Sit & work 💻', act: () => G.sit(id), seat: true });
     }
@@ -129,6 +131,44 @@ const THEMES = {
     [-1, 1].forEach((s) => { k.cyl(k.cx + s * 3.6, 1.6, k.z1 - 1.5, 0.28, 3.2, '#f4e4c8'); k.solid(k.cx + s * 3.6, k.z1 - 1.5, 0.6, 0.6); }); k.cyl(k.cx - 3.4, 3.0, k.cz - 1, 0.03, 1.2, '#8a6a30', 6); k.ball(k.cx - 3.4, 2.3, k.cz - 1, 0.2, '#e8c36a', gold);
     for (let i = 0; i < 3; i++) k.box(k.x0 + 3 + i * 3.2, 0.03 + 0.17, k.cz + 1.5, 1.4, 0.04, 1.0, '#c0392b');
   },
+};
+
+
+// ----- everyday people in every place -----
+const H2 = Math.PI / 2, FL = 0.2;
+function atTable(x, z, who, o = {}) { // who: 'L' | 'R' | 'LR' (chairs sit at x-0.85 / x+0.85)
+  if (who.includes('L')) addPatron({ x: x - 0.85, z, y: FL, yaw: H2, pose: 'sit', seat: 0.345, act: o.actL || 'sip', ...(o.L || {}) });
+  if (who.includes('R')) addPatron({ x: x + 0.85, z, y: FL, yaw: -H2, pose: 'sit', seat: 0.345, act: o.actR || 'talk', ...(o.R || {}) });
+}
+const stand = (x, z, yaw, o = {}) => addPatron({ x, z, y: FL, yaw, pose: 'stand', act: 'browse', solid: true, ...o });
+const POP = {
+  cafe(k) {
+    atTable(k.x0 + 3, k.z0 + 4, 'LR', { L: { f: true }, R: { f: false } }); atTable(k.x1 - 3, k.z0 + 4, 'R'); atTable(k.x1 - 3, k.z0 + 8, 'LR', { actL: 'talk', actR: 'sip' }); atTable(k.cx - 1, k.z0 + 6, 'L', { actL: 'type' });
+    stand(k.cx + 1.5, k.z1 - 4.2, 0, { f: true, act: 'idle' });
+  },
+  restaurant(k) {
+    const T = (c, r) => [k.x0 + 2.6 + c * 4.4, k.z0 + 3.6 + r * 3.4];
+    atTable(...T(0, 0), 'LR'); atTable(...T(1, 0), 'L'); atTable(...T(2, 0), 'LR', { actL: 'talk', actR: 'sip' }); atTable(...T(0, 1), 'R'); atTable(...T(1, 1), 'LR');
+    addPatron({ x: k.x0 + 2.6 - 0.85, z: k.z0 + 3.6 + 0.85 + 0.0, y: FL, yaw: H2, pose: 'sit', seat: 0.345, act: 'sip', kid: true, f: false, shirt: '#ffd95a' });
+  },
+  pub(k) {
+    [0, 1, 3, 4].forEach((i, n) => addPatron({ x: k.cx - 3.3 + i * 1.3, z: k.z1 - 3.2, y: FL, yaw: 0, pose: 'sit', seat: 0.38, act: n % 2 ? 'talk' : 'sip', f: n % 3 !== 1 }));
+    atTable(k.x0 + 2.6, k.z0 + 4, 'LR', { actL: 'talk', actR: 'sip' }); atTable(k.x0 + 2.6, k.z0 + 7.5, 'R'); atTable(k.x1 - 2.6, k.z0 + 4, 'LR'); atTable(k.x1 - 2.6, k.z0 + 7.5, 'L', { actL: 'talk' });
+  },
+  cake(k) { stand(k.cx + 1.6, k.cz + 0.35, 0, { f: true }); stand(k.cx + 2.7, k.cz + 0.35, 0, { f: false }); stand(k.cx + 2.15, k.cz + 0.3, 0, { kid: true, f: true, solid: false, shirt: '#ff8fb8' }); },
+  cookie(k) { stand(k.cx - 1.2, k.cz + 0.5, 0, { f: true }); stand(k.cx - 2.5, k.cz + 0.5, 0, { f: false }); },
+  jewel(k) { stand(k.cx + 3.0, k.cz - 1.15, 0, { f: true, shirt: '#e0584f' }); stand(k.cx + 4.0, k.cz - 1.15, 0, { f: false }); stand(k.cx - 3.4, k.cz - 1.2, 0, { f: true, act: 'idle' }); },
+  clothes(k) { stand(k.x0 + 3.4, k.z0 + 4.8, Math.PI, { f: true }); stand(k.x0 + 7.8, k.z0 + 7.5, Math.PI, { f: true }); stand(k.x0 + 3.2, k.z0 + 10.0, Math.PI, { f: false }); stand(k.x0 + 8.6, k.z0 + 4.9, Math.PI, { f: true, kid: true }); },
+  cinema(k) {
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 8; c++) { if (c === 4 || r === 0 && c !== 6) continue; if (Math.random() < 0.5 && r < 3) continue; addPatron({ x: k.x0 + 1.8 + c * 1.35, z: k.z0 + 5.0 + r * 1.35, y: FL, yaw: 0, pose: 'sit', seat: 0.47, act: 'watch' }); }
+  },
+  hospital(k) {
+    [0, 2].forEach((i, n) => addPatron({ x: k.x1 - 1.0, z: k.z0 + 5 + i * 0.9, y: FL, yaw: -H2, pose: 'sit', seat: 0.47, act: n ? 'type' : 'idle' }));
+    stand(k.cx - 3.2, k.z0 + 6.4, H2, { f: false, shirt: '#ffffff', pants: '#5ec4c0', act: 'idle' }); stand(k.x0 + 4.4, k.z1 - 4.4, 0, { f: true, shirt: '#bfe6d3', pants: '#5ec4c0', act: 'idle' });
+  },
+  police(k) { stand(k.x0 + 2.4, k.z1 - 4.4, 0, { f: false, shirt: '#2a4fd6', pants: '#1c2a5a', act: 'idle' }); stand(k.x0 + 8.0, k.z1 - 4.4, 0, { f: true, shirt: '#2a4fd6', pants: '#1c2a5a', act: 'type' }); stand(k.cx + 2.4, k.z0 + 5.2, 0, { f: true }); },
+  office(k) { stand(k.x1 - 4.6, k.z1 - 3.3, 0, { f: true, act: 'idle' }); },
+  temple(k) { stand(k.cx - 1.3, k.z1 - 4.3, 0, { f: true, act: 'pray', shirt: '#ff8fb8' }); stand(k.cx + 1.4, k.z1 - 4.3, 0, { f: false, act: 'pray', shirt: '#ffffff' }); stand(k.cx + 0.1, k.z1 - 5.6, 0, { f: true, act: 'pray', shirt: '#ffd95a' }); },
 };
 
 const WALLS = {
@@ -158,6 +198,7 @@ export function buildShop(sp) {
   // doorstep + planters
   B(2.8, 0.1, 1.2, M('#e9dccf'), cx, 0.2, z0 - 0.7, g); [-1, 1].forEach((s) => { CY(0.3, 0.24, 0.5, M('#f1d5c0'), cx + s * 2.0, 0.4, z0 - 0.9, g, true, 12); SP(0.34, M('#5fb85a'), cx + s * 2.0, 0.85, z0 - 0.9, g, true); SP(0.12, M(s > 0 ? '#ff8fb8' : '#ffe27a'), cx + s * 2.0 + 0.1, 1.1, z0 - 0.9, g); });
   THEMES[theme] && THEMES[theme](k);
+  POP[theme] && POP[theme](k);
   // lights inside + outside glow
   addLamp(cx - 3, H - 0.5, cz, '#fff0e0', 10, 12, 'shop'); addLamp(cx + 3, H - 0.5, cz, '#fff0e0', 10, 12, 'shop');
   mergeStatic(g);
